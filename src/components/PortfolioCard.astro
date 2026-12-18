@@ -1,0 +1,34 @@
+---
+import type { Photo } from "../lib/types";
+
+interface Props {
+  href: string;
+  title: string;
+  image: Photo;
+  eager?: boolean;
+}
+
+const { href, title, image, eager = false } = Astro.props;
+---
+
+<a
+  href={href}
+  class="group flex w-full flex-col overflow-hidden rounded-[3px] bg-plum shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)]"
+>
+  <span class="block aspect-[4/3] overflow-hidden bg-surface">
+    <img
+      src={image.src}
+      width={image.width}
+      height={image.height}
+      alt=""
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      class="size-full object-cover transition duration-700 group-hover:scale-105"
+    />
+  </span>
+  <span
+    class="flex min-h-[5rem] flex-1 items-center justify-center px-5 py-4 text-center text-[1.08rem] leading-snug text-white transition-colors group-hover:bg-plum-dark"
+  >
+    {title}
+  </span>
+</a>

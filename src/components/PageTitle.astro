@@ -1,0 +1,20 @@
+---
+interface Props {
+  title: string;
+  tone?: "teal" | "orange";
+}
+
+const { title, tone = "teal" } = Astro.props;
+---
+
+<header class="pt-8 pb-8 sm:pt-10">
+  <h1
+    class:list={[
+      "text-center text-[2.4rem] font-semibold tracking-tight sm:text-5xl",
+      tone === "teal" ? "text-teal" : "text-orange",
+    ]}
+  >
+    {title}
+  </h1>
+  <div class:list={["mt-2 h-px w-full", tone === "teal" ? "bg-teal" : "bg-orange"]} aria-hidden="true"></div>
+</header>

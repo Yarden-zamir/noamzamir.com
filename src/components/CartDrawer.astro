@@ -1,0 +1,89 @@
+---
+import Icon from "./Icon.astro";
+import { products, site } from "../lib/data";
+import { clientStrings, localePath, t } from "../lib/i18n";
+import type { Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const catalog = products.map((p) => ({
+  slug: p.slug,
+  name: p[lang].name,
+  priceIls: p.priceIls,
+  image: p.images[0]?.src ?? "",
+  href: localePath(`/product/${p.slug}/`, lang),
+}));
+---
+
+<dialog
+  id="cart-drawer"
+  class="drawer m-0 h-dvh max-h-none w-[min(28rem,100vw)] max-w-none bg-white p-0 text-ink shadow-2xl"
+  aria-labelledby="cart-title"
+  data-strings={JSON.stringify(clientStrings(lang))}
+  data-whatsapp={site.contact.whatsappNumber}
+>
+  <script type="application/json" data-catalog set:html={JSON.stringify(catalog)} />
+  <div class="flex h-full flex-col">
+    <div class="flex items-center justify-between border-b border-black/10 px-5 py-4">
+      <h2 id="cart-title" class="flex items-center gap-2 text-xl font-bold text-plum">
+        <Icon name="cart" size={22} />
+        {s.yourCart}
+      </h2>
+      <button type="button" class="grid size-11 cursor-pointer place-items-center rounded-full text-plum hover:bg-surface" data-cart-close>
+        <Icon name="close" size={24} />
+        <span class="sr-only">{s.closeCart}</span>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-5 py-4">
+      <div data-cart-empty class="py-12 text-center">
+        <p class="text-muted">{s.emptyCart}</p>
+        <a href={localePath("/shop/", lang)} class="btn btn-teal mt-5">{s.browseShop}</a>
+      </div>
+      <ul data-cart-items class="divide-y divide-black/10" aria-label={s.yourCart}></ul>
+
+      <div data-cart-checkout hidden class="mt-4 rounded-xl bg-surface p-4">
+        <div class="flex items-baseline justify-between text-lg">
+          <span class="font-semibold">{s.subtotal}</span>
+          <bdi class="font-bold text-plum" data-cart-subtotal>₪0</bdi>
+        </div>
+        <h3 class="mt-4 text-base font-bold text-orange">{s.checkout}</h3>
+        <p class="mt-1 text-sm leading-relaxed text-muted">{s.checkoutLead}</p>
+        <form class="mt-3 grid gap-2.5" data-order-form novalidate>
+          <label>
+            <span class="sr-only">{s.name} ({s.required})</span>
+            <input class="field" name="name" required maxlength="120" autocomplete="name" placeholder={`${s.name}*`} />
+          </label>
+          <label>
+            <span class="sr-only">{s.email} ({s.required})</span>
+            <input class="field" name="email" type="email" required maxlength="200" autocomplete="email" placeholder={`${s.email}*`} dir="auto" />
+          </label>
+          <label>
+            <span class="sr-only">{s.phone}</span>
+            <input class="field" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder={s.phone} dir="auto" />
+          </label>
+          <label>
+            <span class="sr-only">{s.shippingNotes}</span>
+            <textarea class="field resize-y" name="shippingNotes" rows="2" maxlength="1500" placeholder={s.shippingNotes}></textarea>
+          </label>
+          <button type="submit" class="btn btn-teal mt-1 w-full rounded-md py-3 font-bold" data-order-submit>{s.placeOrder}</button>
+          <a class="btn btn-whatsapp w-full rounded-md py-3" target="_blank" rel="noopener" data-order-whatsapp>
+            <Icon name="whatsapp" size={18} />
+            {s.orderWhatsapp}
+          </a>
+          <p class="min-h-5 text-center text-sm font-semibold" role="status" aria-live="polite" data-order-status></p>
+        </form>
+      </div>
+      <p data-order-done hidden class="mt-6 rounded-xl bg-teal/10 p-4 text-center font-semibold text-teal-dark" role="status"></p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { initCart } from "../scripts/cart";
+  initCart();
+</script>

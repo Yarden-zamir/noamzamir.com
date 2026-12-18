@@ -1,0 +1,50 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageTitle from "../components/PageTitle.astro";
+import PhotoGallery from "../components/PhotoGallery.astro";
+import { pages } from "../lib/data";
+import type { Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const about = pages.about;
+const copy = about[lang];
+---
+
+<BaseLayout lang={lang} title={copy.title} description={copy.paragraphs.slice(0, 2).join(" ")} section="about" image={about.portraits[0]?.src}>
+  <div class="container-page">
+    <PageTitle title={copy.title} />
+    <div class="grid gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:gap-10">
+      <div class="prose-copy text-[1.06rem] leading-[1.85] [&>p+p]:mt-5">
+        {copy.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="flex flex-col gap-4 sm:flex-row md:flex-col" data-lightbox-group>
+        {
+          about.portraits.map((photo, i) => (
+            <a
+              href={photo.src}
+              data-lightbox-item
+              data-caption={photo.alt}
+              class="group block overflow-hidden rounded-lg shadow-[var(--shadow-card)]"
+            >
+              <img
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                alt={photo.alt}
+                loading={i === 0 ? "eager" : "lazy"}
+                class="w-full transition duration-700 group-hover:scale-[1.03]"
+              />
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <div class="mx-auto mt-14 max-w-[92rem] px-2 sm:px-3">
+    <PhotoGallery photos={about.gallery} lang={lang} label={copy.title} />
+  </div>
+</BaseLayout>

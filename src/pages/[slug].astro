@@ -1,0 +1,17 @@
+---
+import GalleryView from "../views/GalleryView.astro";
+import { galleries } from "../lib/data";
+import type { Gallery } from "../lib/types";
+
+export function getStaticPaths() {
+  return galleries.map((gallery) => ({ params: { slug: gallery.slug }, props: { gallery } }));
+}
+
+interface Props {
+  gallery: Gallery;
+}
+
+const { gallery } = Astro.props;
+---
+
+<GalleryView lang="en" gallery={gallery} />

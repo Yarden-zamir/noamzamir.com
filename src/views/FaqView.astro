@@ -1,0 +1,100 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageTitle from "../components/PageTitle.astro";
+import { pages } from "../lib/data";
+import type { Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const copy = pages.faq[lang];
+---
+
+<BaseLayout lang={lang} title={copy.title} description={`${copy.intro} ${copy.items.map((i) => i.q).join(" ")}`} section="faq">
+  <div class="container-page">
+    <PageTitle title={copy.title} />
+    <div class="mx-auto max-w-[41rem]">
+      <p class="text-[1.1rem]">{copy.intro}</p>
+      <div class="mt-8 border border-plum" data-accordion>
+        {
+          copy.items.map((item, i) => {
+            const open = i === 0;
+            return (
+              <div class:list={["faq-item", i > 0 && "border-t border-plum", open && "is-open"]}>
+                <h2 class="font-body text-base">
+                  <button
+                    type="button"
+                    id={`faq-q-${i}`}
+                    class="flex w-full cursor-pointer items-center gap-3 bg-teal px-4 py-2.5 text-start text-[1.05rem] font-bold text-white transition-colors hover:bg-teal-dark"
+                    aria-expanded={open ? "true" : "false"}
+                    aria-controls={`faq-a-${i}`}
+                  >
+                    <span class="faq-icon relative size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{item.q}</span>
+                  </button>
+                </h2>
+                <div id={`faq-a-${i}`} role="region" aria-labelledby={`faq-q-${i}`} class="faq-panel">
+                  <div class="overflow-hidden">
+                    <p class="px-4 pt-5 pb-7 text-[1.02rem] leading-[1.85]">{item.a}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        }
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease;
+  }
+  .faq-item.is-open .faq-panel {
+    grid-template-rows: 1fr;
+  }
+  .faq-panel > div {
+    min-height: 0;
+    visibility: hidden;
+    transition: visibility 0.3s;
+  }
+  .faq-item.is-open .faq-panel > div {
+    visibility: visible;
+  }
+  .faq-icon::before,
+  .faq-icon::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 2.5px;
+    margin-top: -1.25px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.25s ease;
+  }
+  .faq-icon::after {
+    transform: rotate(90deg);
+  }
+  .faq-item.is-open .faq-icon::after {
+    transform: rotate(0deg);
+  }
+</style>
+
+<script>
+  for (const accordion of document.querySelectorAll<HTMLElement>("[data-accordion]")) {
+    for (const button of accordion.querySelectorAll<HTMLButtonElement>("button[aria-controls]")) {
+      button.addEventListener("click", () => {
+        const item = button.closest(".faq-item");
+        const open = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", String(open));
+        item?.classList.toggle("is-open", open);
+      });
+    }
+  }
+</script>

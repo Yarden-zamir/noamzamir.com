@@ -1,0 +1,42 @@
+---
+import type { Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+  class?: string;
+}
+
+const { lang, class: className = "" } = Astro.props;
+const stripes = Array.from({ length: 13 }, (_, i) => i);
+const stars: [number, number][] = [];
+for (let row = 0; row < 9; row++) {
+  const cols = row % 2 === 0 ? 6 : 5;
+  for (let col = 0; col < cols; col++) {
+    stars.push([(row % 2 === 0 ? 0.63 : 1.27) + col * 1.27, 0.54 + row * 0.75]);
+  }
+}
+---
+
+{
+  lang === "en" ? (
+    <svg viewBox="0 0 19 10" class={className} aria-hidden="true" focusable="false" preserveAspectRatio="none">
+      {stripes.map((i) => (
+        <rect y={(i * 10) / 13} width="19" height={10 / 13 + 0.01} fill={i % 2 === 0 ? "#B22234" : "#FFFFFF"} />
+      ))}
+      <rect width="7.6" height={(7 * 10) / 13} fill="#3C3B6E" />
+      {stars.map(([x, y]) => (
+        <circle cx={x} cy={y} r="0.2" fill="#FFFFFF" />
+      ))}
+    </svg>
+  ) : (
+    <svg viewBox="0 0 220 160" class={className} aria-hidden="true" focusable="false" preserveAspectRatio="none">
+      <rect width="220" height="160" fill="#FFFFFF" />
+      <rect y="15" width="220" height="25" fill="#0038B8" />
+      <rect y="120" width="220" height="25" fill="#0038B8" />
+      <g fill="none" stroke="#0038B8" stroke-width="5.5">
+        <path d="M110 52 L137 99 L83 99 Z" />
+        <path d="M110 115 L83 68 L137 68 Z" />
+      </g>
+    </svg>
+  )
+}

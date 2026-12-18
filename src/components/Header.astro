@@ -1,0 +1,207 @@
+---
+import Flag from "./Flag.astro";
+import Icon from "./Icon.astro";
+import { site } from "../lib/data";
+import { counterpartPath, localePath, t } from "../lib/i18n";
+import type { Lang, Section } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+  section: Section;
+}
+
+const { lang, section } = Astro.props;
+const s = t(lang);
+const pathname = Astro.url.pathname;
+const items = site.nav[lang];
+const sections: Section[] = [
+  "home",
+  "about",
+  "projects",
+  "custom-made",
+  "special-projects",
+  "shop",
+  "my-home",
+  "faq",
+  "none",
+];
+const nav = items.map((item, i) => ({ ...item, section: sections[i] ?? "none" }));
+const homeHref = localePath("/", lang);
+const switches = (["en", "he"] as const).map((l) => ({
+  lang: l,
+  href: counterpartPath(pathname, l),
+  label: l === "en" ? s.english : s.hebrew,
+  current: l === lang,
+}));
+const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-[0.84rem] tracking-wide";
+---
+
+<header class="sticky top-0 z-40 bg-white shadow-[var(--shadow-header)]">
+  <div class="mx-auto flex h-[4.5rem] max-w-[92rem] items-center gap-3 px-4 sm:h-20 sm:px-6">
+    <a href={homeHref} class="shrink-0" aria-label={lang === "he" ? `${site.brand.nameHe} — דף הבית` : `${site.brand.nameEn} — Home`}>
+      <img
+        src={site.brand.logo.src}
+        width={site.brand.logo.width}
+        height={site.brand.logo.height}
+        alt={site.brand.logo.alt}
+        class="h-11 w-auto sm:h-14"
+        fetchpriority="high"
+      />
+    </a>
+
+    <div class="hidden items-center gap-1.5 sm:flex" role="group" aria-label={s.language}>
+      {
+        switches.map((sw) => (
+          <a
+            href={sw.href}
+            hreflang={sw.lang}
+            lang={sw.lang}
+            aria-current={sw.current ? "true" : undefined}
+            title={sw.label}
+            class:list={[
+              "grid size-8 place-items-center rounded-full transition",
+              sw.current ? "bg-surface ring-1 ring-plum/25" : "opacity-70 hover:bg-surface hover:opacity-100",
+            ]}
+          >
+            <Flag lang={sw.lang} class="h-3.5 w-5 rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.12)]" />
+            <span class="sr-only">{sw.label}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    <nav class="nav:flex ms-auto hidden" aria-label={lang === "he" ? "ראשי" : "Main"}>
+      <ul class="flex items-center gap-x-1">
+        {
+          nav.map((item) => {
+            const active = item.section !== "none" && item.section === section;
+            return (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  data-close-menu
+                  class:list={[
+                    navFont,
+                    "relative block rounded-md px-2.5 py-2 font-bold uppercase text-plum transition-colors hover:text-orange",
+                    "after:absolute after:inset-x-2.5 after:bottom-1 after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-orange after:transition-transform after:content-['']",
+                    "hover:after:scale-x-100",
+                    active && "text-orange after:scale-x-100",
+                  ]}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+
+    <div class="nav:ms-2 ms-auto flex items-center gap-2">
+      <button
+        type="button"
+        class="relative grid size-11 cursor-pointer place-items-center rounded-full text-plum transition hover:bg-surface"
+        data-cart-open
+        aria-haspopup="dialog"
+        aria-controls="cart-drawer"
+      >
+        <Icon name="cart" size={24} />
+        <span class="sr-only">{s.openCart}</span>
+        <span
+          data-cart-count
+          hidden
+          class="absolute -end-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-orange px-1 text-[0.7rem] leading-5 font-bold text-white"
+          aria-live="polite">0</span
+        >
+      </button>
+      <a
+        href={site.contact.whatsappHref}
+        target="_blank"
+        rel="noopener"
+        class="grid size-10 place-items-center rounded-full bg-whatsapp text-white shadow-sm transition hover:scale-105 hover:shadow-md"
+        title={s.chatOnWhatsapp}
+      >
+        <Icon name="whatsapp" size={22} />
+        <span class="sr-only">{s.chatOnWhatsapp}</span>
+      </a>
+      <button
+        type="button"
+        class="nav:hidden grid size-11 cursor-pointer place-items-center rounded-full text-plum transition hover:bg-surface"
+        data-menu-open
+        aria-haspopup="dialog"
+        aria-controls="mobile-menu"
+      >
+        <Icon name="menu" size={26} />
+        <span class="sr-only">{s.menu}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog
+  id="mobile-menu"
+  class="drawer drawer-end m-0 h-dvh max-h-none w-[min(22rem,88vw)] max-w-none bg-white p-0 text-ink shadow-2xl"
+  aria-label={s.menu}
+>
+  <div class="flex h-full flex-col">
+    <div class="flex items-center justify-between border-b border-black/10 px-5 py-4">
+      <img src={site.brand.logo.src} width={site.brand.logo.width} height={site.brand.logo.height} alt="" class="h-10 w-auto" />
+      <button type="button" class="grid size-11 cursor-pointer place-items-center rounded-full text-plum hover:bg-surface" data-menu-close>
+        <Icon name="close" size={24} />
+        <span class="sr-only">{s.closeMenu}</span>
+      </button>
+    </div>
+    <nav class="flex-1 overflow-y-auto px-3 py-3" aria-label={s.menu}>
+      <ul class="flex flex-col">
+        {
+          nav.map((item) => {
+            const active = item.section !== "none" && item.section === section;
+            return (
+              <li>
+                <a
+                  href={item.href}
+                  data-close-menu
+                  aria-current={active ? "page" : undefined}
+                  class:list={[
+                    navFont,
+                    "flex items-center justify-between rounded-lg px-3 py-3 font-bold uppercase text-plum transition hover:bg-surface",
+                    active && "bg-surface text-orange",
+                  ]}
+                >
+                  {item.label}
+                  <Icon name={lang === "he" ? "chevron-left" : "chevron-right"} size={18} class="opacity-40" />
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+    <div class="space-y-3 border-t border-black/10 px-5 py-5">
+      <div class="flex gap-2" role="group" aria-label={s.language}>
+        {
+          switches.map((sw) => (
+            <a
+              href={sw.href}
+              hreflang={sw.lang}
+              lang={sw.lang}
+              aria-current={sw.current ? "true" : undefined}
+              class:list={[
+                "flex flex-1 items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition",
+                sw.current ? "border-plum bg-plum text-white" : "border-black/15 text-plum hover:bg-surface",
+              ]}
+            >
+              <Flag lang={sw.lang} class="h-3.5 w-5 rounded-[2px]" />
+              {sw.label}
+            </a>
+          ))
+        }
+      </div>
+      <a href={site.contact.whatsappHref} target="_blank" rel="noopener" class="btn btn-whatsapp w-full">
+        <Icon name="whatsapp" size={20} />
+        {s.chatOnWhatsapp}
+      </a>
+    </div>
+  </div>
+</dialog>

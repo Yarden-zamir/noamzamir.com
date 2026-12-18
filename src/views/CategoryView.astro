@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageTitle from "../components/PageTitle.astro";
+import PortfolioCard from "../components/PortfolioCard.astro";
+import { categoryPage, galleriesIn } from "../lib/data";
+import { localePath } from "../lib/i18n";
+import type { Category, Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+  category: Category;
+}
+
+const { lang, category } = Astro.props;
+const copy = categoryPage(category)[lang];
+const items = galleriesIn(category);
+---
+
+<BaseLayout
+  lang={lang}
+  title={copy.title}
+  description={copy.paragraphs.join(" ")}
+  section={category}
+  image={items[0]?.featuredImage.src}
+>
+  <div class="container-page">
+    <PageTitle title={copy.title} />
+    <div class="prose-copy mx-auto max-w-3xl text-center text-[1.12rem] leading-[1.85]">
+      {copy.paragraphs.map((p) => <p>{p}</p>)}
+    </div>
+    <ul class="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        items.map((item, i) => (
+          <li class="flex">
+            <PortfolioCard
+              href={localePath(`/${item.slug}/`, lang)}
+              title={item[lang].title}
+              image={item.featuredImage}
+              eager={i < 3}
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>

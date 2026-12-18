@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageTitle from "../components/PageTitle.astro";
+import PhotoGallery from "../components/PhotoGallery.astro";
+import PortfolioCard from "../components/PortfolioCard.astro";
+import { galleriesIn } from "../lib/data";
+import { localePath, t } from "../lib/i18n";
+import type { Gallery, Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+  gallery: Gallery;
+}
+
+const { lang, gallery } = Astro.props;
+const s = t(lang);
+const copy = gallery[lang];
+const siblings = galleriesIn(gallery.category).filter((g) => g.slug !== gallery.slug);
+const description = copy.paragraphs.join(" ") || copy.title;
+---
+
+<BaseLayout lang={lang} title={copy.title} description={description} section={gallery.category} image={gallery.featuredImage.src}>
+  <div class="container-page">
+    <PageTitle title={copy.title} tone="orange" />
+    {
+      copy.paragraphs.length > 0 && (
+        <div class="prose-copy max-w-none text-[1.1rem] leading-[1.9]">
+          {copy.paragraphs.map((p) => (
+            <p>{p}</p>
+          ))}
+        </div>
+      )
+    }
+    <PhotoGallery photos={gallery.photos} lang={lang} label={copy.title} class="mt-10" />
+  </div>
+
+  {
+    siblings.length > 0 && (
+      <section class="container-page mt-16" aria-labelledby="more-title">
+        <h2 id="more-title" class="text-center font-body text-[1.3rem] font-normal">
+          {s.more}
+        </h2>
+        <ul class="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          {siblings.map((item) => (
+            <li class="flex">
+              <PortfolioCard href={localePath(`/${item.slug}/`, lang)} title={item[lang].title} image={item.featuredImage} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

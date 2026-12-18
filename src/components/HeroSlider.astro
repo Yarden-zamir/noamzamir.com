@@ -1,0 +1,206 @@
+---
+import Icon from "./Icon.astro";
+import { t } from "../lib/i18n";
+import type { Lang, Photo } from "../lib/types";
+
+interface Props {
+  slides: Photo[];
+  lang: Lang;
+}
+
+const { slides, lang } = Astro.props;
+const s = t(lang);
+const rtl = lang === "he";
+---
+
+<section
+  class="hero group relative h-[clamp(15rem,42vw,38rem)] w-full overflow-hidden bg-plum-dark"
+  aria-roledescription="carousel"
+  aria-label={lang === "he" ? "תמונות נבחרות" : "Featured work"}
+  data-hero
+>
+  <div class="absolute inset-0" aria-live="off" data-hero-track>
+    {
+      slides.map((slide, i) => (
+        <figure
+          class:list={["hero-slide absolute inset-0 m-0", i === 0 && "is-active"]}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} / ${slides.length}`}
+          aria-hidden={i === 0 ? undefined : "true"}
+        >
+          <img
+            src={slide.src}
+            width={slide.width}
+            height={slide.height}
+            alt={slide.alt}
+            class="size-full object-cover"
+            loading={i === 0 ? "eager" : "lazy"}
+            fetchpriority={i === 0 ? "high" : "low"}
+            decoding="async"
+          />
+        </figure>
+      ))
+    }
+  </div>
+  <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/35 to-transparent"></div>
+
+  <button
+    type="button"
+    class="absolute start-3 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-black/25 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100 hover:bg-black/45 focus-visible:opacity-100 sm:start-5 sm:size-12"
+    data-hero-prev
+  >
+    <Icon name={rtl ? "chevron-right" : "chevron-left"} size={28} />
+    <span class="sr-only">{s.previousSlide}</span>
+  </button>
+  <button
+    type="button"
+    class="absolute end-3 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-black/25 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100 hover:bg-black/45 focus-visible:opacity-100 sm:end-5 sm:size-12"
+    data-hero-next
+  >
+    <Icon name={rtl ? "chevron-left" : "chevron-right"} size={28} />
+    <span class="sr-only">{s.nextSlide}</span>
+  </button>
+
+  <div class="absolute inset-x-0 bottom-4 flex justify-center gap-2" role="group" aria-label={s.goToSlide}>
+    {
+      slides.map((_, i) => (
+        <button
+          type="button"
+          class:list={["hero-dot h-2.5 w-2.5 cursor-pointer rounded-full bg-white/60 shadow transition-all hover:bg-white", i === 0 && "is-active"]}
+          data-hero-dot={i}
+          aria-label={`${s.goToSlide} ${i + 1}`}
+          aria-current={i === 0 ? "true" : undefined}
+        />
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .hero-slide {
+    opacity: 0;
+    transition: opacity 1.1s ease;
+  }
+  .hero-slide.is-active {
+    opacity: 1;
+  }
+  .hero-slide img {
+    transform: scale(1.04);
+    transition: transform 7s ease-out;
+  }
+  .hero-slide.is-active img {
+    transform: scale(1);
+  }
+  .hero-dot.is-active {
+    width: 1.75rem;
+    background: #fff;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-slide,
+    .hero-slide img {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const INTERVAL = 5500;
+  for (const hero of document.querySelectorAll<HTMLElement>("[data-hero]")) {
+    const slides = [...hero.querySelectorAll<HTMLElement>(".hero-slide")];
+    const dots = [...hero.querySelectorAll<HTMLButtonElement>("[data-hero-dot]")];
+    const rtl = document.documentElement.dir === "rtl";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let index = 0;
+    let timer: number | undefined;
+    let paused = false;
+
+    const show = (i: number) => {
+      index = (i + slides.length) % slides.length;
+      slides.forEach((slide, n) => {
+        const active = n === index;
+        slide.classList.toggle("is-active", active);
+        if (active) {
+          slide.removeAttribute("aria-hidden");
+          slide.querySelector("img")?.setAttribute("loading", "eager");
+        } else slide.setAttribute("aria-hidden", "true");
+      });
+      dots.forEach((dot, n) => {
+        dot.classList.toggle("is-active", n === index);
+        if (n === index) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+      });
+      // Warm the next photo so the crossfade never shows an empty frame.
+      slides[(index + 1) % slides.length]?.querySelector("img")?.setAttribute("loading", "eager");
+    };
+
+    const stop = () => window.clearInterval(timer);
+    const start = () => {
+      stop();
+      if (paused || reduced.matches || document.hidden) return;
+      timer = window.setInterval(() => show(index + 1), INTERVAL);
+    };
+
+    hero.querySelector("[data-hero-prev]")?.addEventListener("click", () => {
+      show(index - 1);
+      start();
+    });
+    hero.querySelector("[data-hero-next]")?.addEventListener("click", () => {
+      show(index + 1);
+      start();
+    });
+    dots.forEach((dot, n) =>
+      dot.addEventListener("click", () => {
+        show(n);
+        start();
+      }),
+    );
+
+    hero.addEventListener("mouseenter", () => {
+      paused = true;
+      stop();
+    });
+    hero.addEventListener("mouseleave", () => {
+      paused = false;
+      start();
+    });
+    hero.addEventListener("focusin", () => {
+      paused = true;
+      stop();
+    });
+    hero.addEventListener("focusout", () => {
+      paused = false;
+      start();
+    });
+    document.addEventListener("visibilitychange", start);
+    reduced.addEventListener("change", start);
+
+    let startX = 0;
+    let startY = 0;
+    hero.addEventListener(
+      "touchstart",
+      (event) => {
+        const touch = event.touches[0];
+        if (!touch) return;
+        startX = touch.clientX;
+        startY = touch.clientY;
+      },
+      { passive: true },
+    );
+    hero.addEventListener(
+      "touchend",
+      (event) => {
+        const touch = event.changedTouches[0];
+        if (!touch) return;
+        const dx = touch.clientX - startX;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(touch.clientY - startY)) return;
+        show(index + (dx < 0 !== rtl ? 1 : -1));
+        start();
+      },
+      { passive: true },
+    );
+
+    start();
+  }
+</script>

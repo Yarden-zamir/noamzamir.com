@@ -69,7 +69,8 @@ Legacy Hebrew percent-encoded URLs and the zero-width-space `/wooden-bathtubs%E2
 ## Data Architecture
 
 All scraped site content and optimized local WebP image metadata live in `src/data/`:
-- `src/data/site.json`: Navigation, footer contact info, videos, UI labels (EN + HE)
+- `src/data/site.json`: Brand, navigation, footer contact info and videos (EN + HE)
+- `src/lib/i18n.ts`: UI labels (EN + HE), path helpers for the `/` ↔ `/he/` twins, and the strings browser scripts receive
 - `src/data/pages.json`: Home (hero slides, welcome, 5 split cards), About, Projects intro, Custom Made intro, Special Projects intro, My Home (story + 38 photos), FAQ (intro + Q&A items) — both EN & HE
 - `src/data/galleries.json`: All 20 bilingual gallery entries (9 Custom Made, 8 Projects, 3 Special Projects) with paired EN/HE titles, intros, featured images, and full ordered photo lists with `src`, `width`, `height`, `alt`
 - `src/data/products.json`: All 8 shop products with EN + HE translations, regular/sale prices (ILS ₪), wood type, dimensions, shipping & policies, tags, and full image galleries

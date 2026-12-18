@@ -1,0 +1,114 @@
+---
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Videos from "../components/Videos.astro";
+import ContactFooter from "../components/ContactFooter.astro";
+import CartDrawer from "../components/CartDrawer.astro";
+import Lightbox from "../components/Lightbox.astro";
+import { site } from "../lib/data";
+import { basePath, counterpartPath, dir, t } from "../lib/i18n";
+import type { Lang, Section } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  section: Section;
+  image?: string;
+}
+
+const { lang, title, description, section, image } = Astro.props;
+const s = t(lang);
+const brand = lang === "he" ? site.brand.nameHe : site.brand.nameEn;
+const tagline = lang === "he" ? site.brand.taglineHe : site.brand.taglineEn;
+const fullTitle = section === "home" ? `${brand} — ${tagline}` : `${title} | ${brand}`;
+const origin = Astro.site ?? new URL("https://noamzamir.com");
+const canonical = new URL(Astro.url.pathname, origin).href;
+const enUrl = new URL(counterpartPath(Astro.url.pathname, "en"), origin).href;
+const heUrl = new URL(counterpartPath(Astro.url.pathname, "he"), origin).href;
+const ogImage = new URL(image ?? "/images/4-cd3813d7be.webp", origin).href;
+const isEnglishHome = basePath(Astro.url.pathname) === "/";
+const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}…` : description;
+---
+
+<!doctype html>
+<html lang={lang} dir={dir(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="he" href={heUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <meta name="theme-color" content="#5F0F40" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={brand} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === "he" ? "he_IL" : "en_US"} />
+    <meta property="og:locale:alternate" content={lang === "he" ? "en_US" : "he_IL"} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Montserrat:wght@400;500;600;700&display=swap"
+    />
+    {
+      isEnglishHome && (
+        <script
+          type="application/ld+json"
+          set:html={JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "LocalBusiness",
+            name: site.brand.nameEn,
+            alternateName: site.brand.nameHe,
+            slogan: site.brand.taglineEn,
+            url: origin.href,
+            image: ogImage,
+            telephone: site.contact.phoneHref.replace("tel:", ""),
+            email: site.contact.email,
+            address: { "@type": "PostalAddress", addressLocality: "Katzir", addressCountry: "IL" },
+          })}
+        />
+      )
+    }
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="fixed start-3 top-3 z-[60] -translate-y-20 rounded-full bg-plum px-5 py-2.5 font-semibold text-white shadow-lg transition focus:translate-y-0"
+    >
+      {s.skip}
+    </a>
+    <Header lang={lang} section={section} />
+    <main id="main" tabindex="-1" class="flex-1 outline-none">
+      <slot />
+    </main>
+    <Videos lang={lang} />
+    <ContactFooter lang={lang} />
+    <CartDrawer lang={lang} />
+    <Lightbox lang={lang} />
+
+    <script>
+      const menu = document.querySelector<HTMLDialogElement>("#mobile-menu");
+      document.querySelector("[data-menu-open]")?.addEventListener("click", () => menu?.showModal());
+      menu?.querySelector("[data-menu-close]")?.addEventListener("click", () => menu.close());
+      menu?.addEventListener("click", (event) => {
+        if (event.target === menu || (event.target as Element).closest("[data-close-menu]")) menu.close();
+      });
+      // A wide window has the full navigation, so the drawer has nothing to add.
+      matchMedia("(min-width: 78rem)").addEventListener("change", (event) => {
+        if (event.matches) menu?.close();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,258 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum: #5f0f40;
+  --color-plum-dark: #470a30;
+  --color-orange: #e36414;
+  --color-teal: #02c39a;
+  --color-teal-dark: #02a884;
+  --color-whatsapp: #25d366;
+  --color-surface: #f2f2f2;
+  --color-bg: #ffffff;
+  --color-ink: #1f1f1f;
+  --color-muted: #666666;
+
+  --font-heading: "Montserrat", "Assistant", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Assistant", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body);
+
+  --breakpoint-nav: 78rem;
+
+  --shadow-card: 0 10px 30px -8px rgb(31 31 31 / 0.22);
+  --shadow-card-hover: 0 18px 40px -10px rgb(31 31 31 / 0.32);
+  --shadow-header: 0 4px 18px -6px rgb(31 31 31 / 0.18);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Hebrew uses Assistant everywhere, including headings and navigation. */
+  html[lang="he"] {
+    --font-heading: "Assistant", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-orange);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  img {
+    max-width: 100%;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.55rem 1.6rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    transition:
+      background-color 0.2s ease,
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+    cursor: pointer;
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+  .btn:active {
+    transform: translateY(0);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: progress;
+    transform: none;
+  }
+  .btn-plum {
+    background: var(--color-plum);
+    color: #fff;
+  }
+  .btn-plum:hover {
+    background: var(--color-plum-dark);
+  }
+  .btn-teal {
+    background: var(--color-teal);
+    color: #fff;
+  }
+  .btn-teal:hover {
+    background: var(--color-teal-dark);
+  }
+  .btn-whatsapp {
+    background: var(--color-whatsapp);
+    color: #fff;
+  }
+  .btn-whatsapp:hover {
+    background: #1ebe5a;
+  }
+
+  .prose-copy > p + p {
+    margin-top: 0.9rem;
+  }
+
+  /* A justified photo gallery: each tile grows by its aspect ratio, so a row fills the width without cropping. */
+  .justified {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    --row: 180px;
+  }
+  @media (min-width: 640px) {
+    .justified {
+      --row: 220px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .justified {
+      --row: 260px;
+    }
+  }
+  .justified::after {
+    content: "";
+    flex-grow: 999999;
+  }
+  .justified > .tile {
+    position: relative;
+    flex-grow: var(--ar);
+    flex-basis: calc(var(--row) * var(--ar));
+    max-width: 100%;
+  }
+  .justified > .tile > .pad {
+    display: block;
+    padding-bottom: calc(100% / var(--ar));
+  }
+  .justified > .tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .field {
+    width: 100%;
+    border: 1px solid rgb(31 31 31 / 0.25);
+    background: #fff;
+    color: var(--color-ink);
+    padding: 0.65rem 0.85rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    border-radius: 6px;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .field::placeholder {
+    color: #6b6b6b;
+    font-weight: 600;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 3px rgb(2 195 154 / 0.35);
+  }
+}
+
+@layer components {
+  /* Slide-over panels built on <dialog>: focus trapping, Escape and the backdrop come from the browser. */
+  .drawer {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    margin: 0;
+    border: 0;
+    overscroll-behavior: contain;
+  }
+  .drawer::backdrop {
+    background: rgb(20 4 14 / 0.5);
+    backdrop-filter: blur(2px);
+  }
+  .drawer[open] {
+    animation: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .drawer[open]::backdrop {
+    animation: fade-in 0.28s ease-out;
+  }
+  [dir="rtl"] .drawer[open] {
+    animation-name: drawer-in-rtl;
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes drawer-in-rtl {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

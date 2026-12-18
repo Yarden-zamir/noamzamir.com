@@ -1,0 +1,78 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageTitle from "../components/PageTitle.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { productsByDefault } from "../lib/data";
+import { t } from "../lib/i18n";
+import type { Lang } from "../lib/types";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const s = t(lang);
+const description =
+  lang === "he"
+    ? "כיורי עץ וכיסא עץ בעבודת יד מעץ ממוחזר — משלוח חינם בישראל."
+    : "Handcrafted wooden sinks and a wooden chair made from reclaimed wood — free shipping in Israel.";
+---
+
+<BaseLayout lang={lang} title={s.shop} description={description} section="shop" image={productsByDefault[0]?.images[0]?.src}>
+  <div class="container-page max-w-[78rem]">
+    <PageTitle title={s.shop} />
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <p class="text-[1.05rem]" data-result-count>{s.showingAll(productsByDefault.length)}</p>
+      <label class="flex items-center gap-2">
+        <span class="sr-only">{s.sortLabel}</span>
+        <select
+          class="field w-auto cursor-pointer py-2 pe-9 text-[0.95rem]"
+          data-sort
+        >
+          <option value="default">{s.sortDefault}</option>
+          <option value="price-asc">{s.sortPriceAsc}</option>
+          <option value="price-desc">{s.sortPriceDesc}</option>
+        </select>
+      </label>
+    </div>
+    <ul class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4" data-product-grid>
+      {
+        productsByDefault.map((product, i) => (
+          <li>
+            <ProductCard product={product} lang={lang} index={i} eager={i < 4} />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BaseLayout>
+
+<script>
+  const grid = document.querySelector<HTMLElement>("[data-product-grid]");
+  const select = document.querySelector<HTMLSelectElement>("[data-sort]");
+  if (grid && select) {
+    const apply = () => {
+      const items = [...grid.children] as HTMLElement[];
+      const key = (li: HTMLElement, name: "price" | "index") =>
+        Number(li.querySelector<HTMLElement>("[data-product]")?.dataset[name] ?? 0);
+      items.sort((a, b) => {
+        if (select.value === "price-asc") return key(a, "price") - key(b, "price") || key(a, "index") - key(b, "index");
+        if (select.value === "price-desc") return key(b, "price") - key(a, "price") || key(a, "index") - key(b, "index");
+        return key(a, "index") - key(b, "index");
+      });
+      grid.append(...items);
+    };
+    select.addEventListener("change", () => {
+      apply();
+      const url = new URL(location.href);
+      if (select.value === "default") url.searchParams.delete("orderby");
+      else url.searchParams.set("orderby", select.value);
+      history.replaceState(null, "", url);
+    });
+    const initial = new URLSearchParams(location.search).get("orderby");
+    if (initial && [...select.options].some((o) => o.value === initial)) {
+      select.value = initial;
+      apply();
+    }
+  }
+</script>
