@@ -37,7 +37,18 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
 ---
 
 <header class="sticky top-0 z-40 bg-white shadow-[var(--shadow-header)]">
-  <div class="mx-auto flex h-[4.5rem] max-w-[92rem] items-center gap-3 px-4 sm:h-20 sm:px-6">
+  <div class="mx-auto flex h-[4.75rem] max-w-[92rem] items-center justify-between gap-2 px-3 sm:h-20 sm:px-6 nav:justify-start nav:gap-3">
+    <button
+      type="button"
+      class="nav:hidden grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-plum transition hover:bg-surface"
+      data-menu-open
+      aria-haspopup="dialog"
+      aria-controls="mobile-menu"
+    >
+      <Icon name="menu" size={26} />
+      <span class="sr-only">{s.menu}</span>
+    </button>
+
     <a href={homeHref} class="shrink-0" aria-label={lang === "he" ? `${site.brand.nameHe} — דף הבית` : `${site.brand.nameEn} — Home`}>
       <img
         data-cms-image="site:brand.logo"
@@ -45,12 +56,12 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
         width={site.brand.logo.width}
         height={site.brand.logo.height}
         alt={site.brand.logo.alt}
-        class="h-11 w-auto sm:h-14"
+        class="h-12 w-auto sm:h-14"
         fetchpriority="high"
       />
     </a>
 
-    <div class="hidden items-center gap-1.5 sm:flex" role="group" aria-label={s.language}>
+    <div class="hidden items-center gap-1.5 nav:flex" role="group" aria-label={s.language}>
       {
         switches.map((sw) => (
           <a
@@ -99,15 +110,15 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
       </ul>
     </nav>
 
-    <div class="nav:ms-2 ms-auto flex items-center gap-2">
+    <div class="nav:ms-2 flex shrink-0 items-center gap-1.5 sm:gap-2">
       <button
         type="button"
-        class="relative grid size-11 cursor-pointer place-items-center rounded-full text-plum transition hover:bg-surface"
+        class="relative grid size-10 cursor-pointer place-items-center rounded-full text-plum transition hover:bg-surface sm:size-11"
         data-cart-open
         aria-haspopup="dialog"
         aria-controls="cart-drawer"
       >
-        <Icon name="cart" size={24} />
+        <Icon name="cart" size={23} />
         <span class="sr-only">{s.openCart}</span>
         <span
           data-cart-count
@@ -127,16 +138,6 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
         <Icon name="whatsapp" size={22} />
         <span class="sr-only">{s.chatOnWhatsapp}</span>
       </a>
-      <button
-        type="button"
-        class="nav:hidden grid size-11 cursor-pointer place-items-center rounded-full text-plum transition hover:bg-surface"
-        data-menu-open
-        aria-haspopup="dialog"
-        aria-controls="mobile-menu"
-      >
-        <Icon name="menu" size={26} />
-        <span class="sr-only">{s.menu}</span>
-      </button>
     </div>
   </div>
 </header>

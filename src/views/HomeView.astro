@@ -40,7 +40,7 @@ const ref = `pages:home.${lang}`;
   </section>
 
   <div
-    class="container-page flex max-w-[53rem] flex-col gap-10 pt-10 pb-6 sm:gap-12"
+    class="mx-auto flex w-full max-w-[53rem] flex-col gap-8 px-3 pt-8 pb-6 sm:gap-12 sm:px-6 sm:pt-10"
     data-cms-list={`${ref}.cards`}
     data-cms-renderer="homeCards"
   >
@@ -50,15 +50,15 @@ const ref = `pages:home.${lang}`;
         return (
           <article
             class:list={[
-              "group flex flex-col overflow-hidden bg-surface shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] md:min-h-[19rem]",
+              "group flex flex-col-reverse overflow-hidden bg-surface shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] md:min-h-[19rem]",
               i % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse",
             ]}
           >
-            <div class="flex flex-col items-center justify-center px-6 py-8 text-center md:w-1/2 md:px-8">
+            <div class="flex flex-col items-center justify-center px-5 py-7 text-center md:w-1/2 md:px-8 md:py-8">
               <h2 class="font-heading text-[1.65rem] font-semibold tracking-[0.12em] text-orange sm:text-[1.8rem]" data-cms-text={`${c}.title`}>
                 {card.title}
               </h2>
-              <div class="prose-copy mt-4 text-[1rem] leading-[1.75] text-ink/85" data-cms-paragraphs={`${c}.paragraphs`}>
+              <div class="prose-copy mt-3.5 text-[1rem] leading-[1.75] text-ink/85 md:mt-4" data-cms-paragraphs={`${c}.paragraphs`}>
                 {card.paragraphs.map((p) => (
                   <p>{p}</p>
                 ))}
@@ -74,7 +74,7 @@ const ref = `pages:home.${lang}`;
             </div>
             <a
               href={card.href}
-              class="relative block aspect-[4/3] overflow-hidden md:aspect-auto md:w-1/2"
+              class="relative block aspect-[4/3] min-h-[16rem] w-full overflow-hidden md:aspect-auto md:min-h-0 md:w-1/2"
               tabindex="-1"
               aria-hidden="true"
               data-cms-href={`${c}.href`}
@@ -84,7 +84,7 @@ const ref = `pages:home.${lang}`;
                 width={card.image.width}
                 height={card.image.height}
                 alt=""
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.04]"
                 data-cms-image={`${c}.image`}
