@@ -4,11 +4,11 @@ import { defineApp, site } from "kitshn";
 // Anonymous visitors hold `view` through the Everyone Room: they read the site and submit contact
 // inquiries or shop order requests. Only signed-in Members with `control` can read or update rows
 // at /admin/ or on the kitshn map.
-export default defineApp(
+export default defineApp(({ zones }) =>
   site({
     build: "npm ci && npm run build",
     output: "dist",
-    hostname: ["noamzamir", "noamzamir.com"],
+    hostname: zones.includes("noamzamir.com") ? ["noamzamir", "noamzamir.com"] : "noamzamir",
     suggest: { room: "Everyone" },
     previews: true,
     kv: true,
