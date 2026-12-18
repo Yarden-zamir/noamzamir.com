@@ -12,59 +12,87 @@ const { lang } = Astro.props;
 const home = pages.home;
 const copy = home[lang];
 const description = copy.welcomeParagraphs.join(" ").replace(/[“”"]/g, "");
+const ref = `pages:home.${lang}`;
 ---
 
 <BaseLayout lang={lang} title={copy.welcomeTitle} description={description} section="home" image={home.slides[0]?.src}>
-  <HeroSlider slides={home.slides} lang={lang} />
+  <HeroSlider slides={home.slides} lang={lang} cmsRef="pages:home.slides" />
 
   <section class="container-page pt-10 pb-6 text-center sm:pt-12" aria-labelledby="welcome-title">
     <h1
       id="welcome-title"
       class="text-[2.2rem] font-semibold tracking-[0.12em] text-orange uppercase sm:text-[2.6rem]"
+      data-cms-text={`${ref}.welcomeTitle`}
     >
       {copy.welcomeTitle}
     </h1>
-    <div class="prose-copy mx-auto mt-5 max-w-3xl text-[1.1rem] leading-[1.8]">
+    <div class="prose-copy mx-auto mt-5 max-w-3xl text-[1.1rem] leading-[1.8]" data-cms-paragraphs={`${ref}.welcomeParagraphs`}>
       {copy.welcomeParagraphs.map((p) => <p>{p}</p>)}
     </div>
-    <a href={copy.readMoreHref} class="btn btn-plum mt-7 rounded-md px-8 text-[1.05rem]">{copy.readMoreText}</a>
+    <a
+      href={copy.readMoreHref}
+      class="btn btn-plum mt-7 rounded-md px-8 text-[1.05rem]"
+      data-cms-text={`${ref}.readMoreText`}
+      data-cms-href={`${ref}.readMoreHref`}
+    >
+      {copy.readMoreText}
+    </a>
   </section>
 
-  <div class="container-page flex max-w-[53rem] flex-col gap-10 pt-10 pb-6 sm:gap-12">
+  <div
+    class="container-page flex max-w-[53rem] flex-col gap-10 pt-10 pb-6 sm:gap-12"
+    data-cms-list={`${ref}.cards`}
+    data-cms-renderer="homeCards"
+  >
     {
-      copy.cards.map((card, i) => (
-        <article
-          class:list={[
-            "group flex flex-col overflow-hidden bg-surface shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] md:min-h-[19rem]",
-            i % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse",
-          ]}
-        >
-          <div class="flex flex-col items-center justify-center px-6 py-8 text-center md:w-1/2 md:px-8">
-            <h2 class="font-heading text-[1.65rem] font-semibold tracking-[0.12em] text-orange sm:text-[1.8rem]">
-              {card.title}
-            </h2>
-            <div class="prose-copy mt-4 text-[1rem] leading-[1.75] text-ink/85">
-              {card.paragraphs.map((p) => (
-                <p>{p}</p>
-              ))}
+      copy.cards.map((card, i) => {
+        const c = `${ref}.cards[${i}]`;
+        return (
+          <article
+            class:list={[
+              "group flex flex-col overflow-hidden bg-surface shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] md:min-h-[19rem]",
+              i % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse",
+            ]}
+          >
+            <div class="flex flex-col items-center justify-center px-6 py-8 text-center md:w-1/2 md:px-8">
+              <h2 class="font-heading text-[1.65rem] font-semibold tracking-[0.12em] text-orange sm:text-[1.8rem]" data-cms-text={`${c}.title`}>
+                {card.title}
+              </h2>
+              <div class="prose-copy mt-4 text-[1rem] leading-[1.75] text-ink/85" data-cms-paragraphs={`${c}.paragraphs`}>
+                {card.paragraphs.map((p) => (
+                  <p>{p}</p>
+                ))}
+              </div>
+              <a
+                href={card.href}
+                class="btn btn-teal mt-6 px-8 text-[0.95rem] font-semibold"
+                data-cms-text={`${c}.buttonText`}
+                data-cms-href={`${c}.href`}
+              >
+                {card.buttonText}
+              </a>
             </div>
-            <a href={card.href} class="btn btn-teal mt-6 px-8 text-[0.95rem] font-semibold">
-              {card.buttonText}
+            <a
+              href={card.href}
+              class="relative block aspect-[4/3] overflow-hidden md:aspect-auto md:w-1/2"
+              tabindex="-1"
+              aria-hidden="true"
+              data-cms-href={`${c}.href`}
+            >
+              <img
+                src={card.image.src}
+                width={card.image.width}
+                height={card.image.height}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.04]"
+                data-cms-image={`${c}.image`}
+              />
             </a>
-          </div>
-          <a href={card.href} class="relative block aspect-[4/3] overflow-hidden md:aspect-auto md:w-1/2" tabindex="-1" aria-hidden="true">
-            <img
-              src={card.image.src}
-              width={card.image.width}
-              height={card.image.height}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.04]"
-            />
-          </a>
-        </article>
-      ))
+          </article>
+        );
+      })
     }
   </div>
 </BaseLayout>

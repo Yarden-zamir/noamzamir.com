@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
+import Price from "../components/Price.astro";
 import ProductCard from "../components/ProductCard.astro";
-import { relatedProducts, site } from "../lib/data";
+import { products, relatedProducts, site } from "../lib/data";
 import { formatIls, localePath, t } from "../lib/i18n";
 import type { Lang, Product } from "../lib/types";
 
@@ -19,11 +20,12 @@ const origin = Astro.site ?? new URL("https://noamzamir.com");
 const pageUrl = new URL(localePath(`/product/${product.slug}/`, lang), origin).href;
 const whatsappText = `${s.whatsappProductIntro} ${copy.name} (${formatIls(product.priceIls)})\n${pageUrl}`;
 const whatsappHref = `https://wa.me/${site.contact.whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
+const ref = `products:items[slug=${product.slug}]`;
 const specs = [
-  { label: s.wood, value: lang === "he" ? product.specs.woodHe : product.specs.woodEn },
-  { label: s.height, value: product.specs.height },
-  { label: s.width, value: product.specs.width },
-  { label: s.length, value: product.specs.length },
+  { label: s.wood, value: lang === "he" ? product.specs.woodHe : product.specs.woodEn, key: lang === "he" ? "woodHe" : "woodEn" },
+  { label: s.height, value: product.specs.height, key: "height" },
+  { label: s.width, value: product.specs.width, key: "width" },
+  { label: s.length, value: product.specs.length, key: "length" },
 ];
 const description = `${copy.name} — ${specs[0]?.value}. ${copy.leadTime} ${copy.shipping}`;
 const jsonLd = {
@@ -50,18 +52,25 @@ const jsonLd = {
       <ol class="flex flex-wrap items-center gap-1.5">
         <li><a href={localePath("/shop/", lang)} class="font-semibold text-teal-dark hover:underline">{s.shop}</a></li>
         <li aria-hidden="true">/</li>
-        <li aria-current="page">{copy.name}</li>
+        <li aria-current="page" data-cms-text={`${ref}.${lang}.name`}>{copy.name}</li>
       </ol>
     </nav>
 
     <div class="mt-6 grid gap-10 md:grid-cols-2 lg:gap-14">
-      <div data-product-gallery>
-        <div class="relative" data-lightbox-group>
+      <div
+        data-product-gallery
+        data-cms-gallery={`${ref}.images`}
+        data-cms-render="product"
+        data-name={copy.name}
+        data-view-label={s.viewPhoto}
+      >
+        <div class="relative" data-product-slides>
           {
             product.images.map((image, i) => (
               <a
                 href={image.src}
                 data-lightbox-item
+                data-lightbox-group="product"
                 data-caption={copy.name}
                 data-slide={i}
                 hidden={i !== 0}
@@ -80,51 +89,40 @@ const jsonLd = {
               </a>
             ))
           }
+          <span
+            class="pointer-events-none absolute end-3 top-3 grid size-16 place-items-center rounded-full bg-plum text-lg font-semibold text-white shadow-md"
+            data-cms-show={`${ref}.onSale`}
+            hidden={!product.onSale}
+          >
+            {s.sale}
+          </span>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label={s.viewPhoto} data-product-thumbs hidden={product.images.length < 2}>
           {
-            product.onSale && (
-              <span class="pointer-events-none absolute end-3 top-3 grid size-16 place-items-center rounded-full bg-plum text-lg font-semibold text-white shadow-md">
-                {s.sale}
-              </span>
-            )
+            product.images.map((image, i) => (
+              <button
+                type="button"
+                data-thumb={i}
+                aria-pressed={i === 0 ? "true" : "false"}
+                class="size-20 cursor-pointer overflow-hidden rounded-lg border-2 border-transparent bg-white shadow-sm transition hover:border-teal/60 aria-pressed:border-teal"
+              >
+                <img src={image.src} width={image.width} height={image.height} alt="" loading="lazy" class="size-full object-contain p-1" />
+                <span class="sr-only">{`${s.viewPhoto} ${i + 1}`}</span>
+              </button>
+            ))
           }
         </div>
-        {
-          product.images.length > 1 && (
-            <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label={s.viewPhoto}>
-              {product.images.map((image, i) => (
-                <button
-                  type="button"
-                  data-thumb={i}
-                  aria-pressed={i === 0 ? "true" : "false"}
-                  class="size-20 cursor-pointer overflow-hidden rounded-lg border-2 border-transparent bg-white shadow-sm transition hover:border-teal/60 aria-pressed:border-teal"
-                >
-                  <img src={image.src} width={image.width} height={image.height} alt="" loading="lazy" class="size-full object-contain p-1" />
-                  <span class="sr-only">{`${s.viewPhoto} ${i + 1}`}</span>
-                </button>
-              ))}
-            </div>
-          )
-        }
       </div>
 
       <div>
         <p class="text-sm text-muted">{s.shopCategory}</p>
-        <h1 class="mt-1 font-heading text-[2rem] font-semibold tracking-wide text-orange sm:text-[2.3rem]">{copy.name}</h1>
-        <p class="mt-3 flex items-baseline gap-3 text-2xl font-bold">
-          {
-            product.onSale && product.regularPriceIls > product.priceIls && (
-              <del class="text-lg font-normal text-muted/70">
-                <span class="sr-only">{s.regularPrice}:</span>
-                <bdi>{formatIls(product.regularPriceIls)}</bdi>
-              </del>
-            )
-          }
-          <span>
-            {product.onSale && <span class="sr-only">{s.currentPrice}:</span>}
-            <bdi>{formatIls(product.priceIls)}</bdi>
-          </span>
+        <h1 class="mt-1 font-heading text-[2rem] font-semibold tracking-wide text-orange sm:text-[2.3rem]" data-cms-text={`${ref}.${lang}.name`}>
+          {copy.name}
+        </h1>
+        <Price product={product} lang={lang} class="mt-3 gap-3 text-2xl font-bold" regularClass="text-lg font-normal text-muted/70" cmsRef={ref} />
+        <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-dark" data-cms-show={`${ref}.inStock`} hidden={!product.inStock}>
+          <Icon name="check" size={16} />{s.inStock}
         </p>
-        {product.inStock && <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-dark"><Icon name="check" size={16} />{s.inStock}</p>}
 
         <div class="mt-6 flex flex-wrap gap-3">
           <button
@@ -135,20 +133,24 @@ const jsonLd = {
           >
             {s.addToCart}
           </button>
-          <a href={whatsappHref} target="_blank" rel="noopener" class="btn btn-whatsapp rounded-md px-6 py-3 text-base">
+          <a href={whatsappHref} target="_blank" rel="noopener" class="btn btn-whatsapp rounded-md px-6 py-3 text-base" data-wa-text={whatsappText}>
             <Icon name="whatsapp" size={20} />
             {s.orderViaWhatsapp}
           </a>
         </div>
 
+        <div class="prose-copy mt-6 text-[1.02rem] leading-relaxed text-ink/85" data-cms-paragraphs={`${ref}.${lang}.description`}>
+          {copy.description.map((p) => <p>{p}</p>)}
+        </div>
+
         <ul class="mt-6 grid gap-3 sm:grid-cols-2">
           <li class="flex items-start gap-3 rounded-xl bg-surface p-4 text-[0.97rem] leading-snug">
             <Icon name="truck" size={22} class="mt-0.5 shrink-0 text-plum" />
-            <span>{copy.shipping}</span>
+            <span data-cms-text={`${ref}.${lang}.shipping`}>{copy.shipping}</span>
           </li>
           <li class="flex items-start gap-3 rounded-xl bg-surface p-4 text-[0.97rem] leading-snug">
             <Icon name="clock" size={22} class="mt-0.5 shrink-0 text-plum" />
-            <span>{copy.leadTime}</span>
+            <span data-cms-text={`${ref}.${lang}.leadTime`}>{copy.leadTime}</span>
           </li>
         </ul>
 
@@ -158,8 +160,12 @@ const jsonLd = {
             {
               specs.map((row, i) => (
                 <tr class:list={[i % 2 === 0 && "bg-surface"]}>
-                  <th scope="row" class="w-1/3 px-4 py-2.5 text-start font-semibold">{row.label}</th>
-                  <td class="px-4 py-2.5"><bdi>{row.value}</bdi></td>
+                  <th scope="row" class="w-1/3 px-4 py-2.5 text-start font-semibold">
+                    {row.label}
+                  </th>
+                  <td class="px-4 py-2.5">
+                    <bdi data-cms-text={`${ref}.specs.${row.key}`}>{row.value}</bdi>
+                  </td>
                 </tr>
               ))
             }
@@ -183,12 +189,19 @@ const jsonLd = {
     {
       related.length > 0 && (
         <section class="mt-16" aria-labelledby="related-title">
-          <h2 id="related-title" class="text-center font-heading text-2xl font-semibold text-teal">{s.relatedProducts}</h2>
+          <h2 id="related-title" class="text-center font-heading text-2xl font-semibold text-teal">
+            {s.relatedProducts}
+          </h2>
           <div class="mx-auto mt-2 h-px w-full bg-teal" aria-hidden="true" />
-          <ul class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4">
+          <ul
+            class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4"
+            data-cms-list="products:items"
+            data-cms-renderer="productCards"
+            data-slugs={related.map((p) => p.slug).join(",")}
+          >
             {related.map((p) => (
               <li>
-                <ProductCard product={p} lang={lang} />
+                <ProductCard product={p} lang={lang} cmsRef={`products:items[${products.indexOf(p)}]`} />
               </li>
             ))}
           </ul>
@@ -199,14 +212,14 @@ const jsonLd = {
 </BaseLayout>
 
 <script>
+  // Delegated, so re-rendered photos (published edits) switch too.
   for (const gallery of document.querySelectorAll<HTMLElement>("[data-product-gallery]")) {
-    const slides = [...gallery.querySelectorAll<HTMLElement>("[data-slide]")];
-    const thumbs = [...gallery.querySelectorAll<HTMLButtonElement>("[data-thumb]")];
-    thumbs.forEach((thumb, i) =>
-      thumb.addEventListener("click", () => {
-        slides.forEach((slide, n) => (slide.hidden = n !== i));
-        thumbs.forEach((t, n) => t.setAttribute("aria-pressed", String(n === i)));
-      }),
-    );
+    gallery.addEventListener("click", (event) => {
+      const thumb = (event.target as Element).closest<HTMLButtonElement>("[data-thumb]");
+      if (!thumb || document.documentElement.dataset.cmsEditing === "true") return;
+      const index = thumb.dataset.thumb;
+      for (const slide of gallery.querySelectorAll<HTMLElement>("[data-slide]")) slide.hidden = slide.dataset.slide !== index;
+      for (const t of gallery.querySelectorAll("[data-thumb]")) t.setAttribute("aria-pressed", String(t === thumb));
+    });
   }
 </script>

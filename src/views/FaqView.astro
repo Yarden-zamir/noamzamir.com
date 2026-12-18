@@ -10,14 +10,15 @@ interface Props {
 
 const { lang } = Astro.props;
 const copy = pages.faq[lang];
+const ref = `pages:faq.${lang}`;
 ---
 
 <BaseLayout lang={lang} title={copy.title} description={`${copy.intro} ${copy.items.map((i) => i.q).join(" ")}`} section="faq">
   <div class="container-page">
-    <PageTitle title={copy.title} />
+    <PageTitle title={copy.title} cmsRef={`${ref}.title`} />
     <div class="mx-auto max-w-[41rem]">
-      <p class="text-[1.1rem]">{copy.intro}</p>
-      <div class="mt-8 border border-plum" data-accordion>
+      <p class="text-[1.1rem]" data-cms-text={`${ref}.intro`}>{copy.intro}</p>
+      <div class="mt-8 border border-plum" data-accordion data-cms-list={`${ref}.items`} data-cms-renderer="faq">
         {
           copy.items.map((item, i) => {
             const open = i === 0;
@@ -32,12 +33,12 @@ const copy = pages.faq[lang];
                     aria-controls={`faq-a-${i}`}
                   >
                     <span class="faq-icon relative size-3.5 shrink-0" aria-hidden="true" />
-                    <span>{item.q}</span>
+                    <span data-cms-text={`${ref}.items[${i}].q`}>{item.q}</span>
                   </button>
                 </h2>
                 <div id={`faq-a-${i}`} role="region" aria-labelledby={`faq-q-${i}`} class="faq-panel">
                   <div class="overflow-hidden">
-                    <p class="px-4 pt-5 pb-7 text-[1.02rem] leading-[1.85]">{item.a}</p>
+                    <p class="px-4 pt-5 pb-7 text-[1.02rem] leading-[1.85] whitespace-pre-line" data-cms-text={`${ref}.items[${i}].a`}>{item.a}</p>
                   </div>
                 </div>
               </div>
@@ -87,14 +88,15 @@ const copy = pages.faq[lang];
 </style>
 
 <script>
+  // Delegated, so questions the owner adds or reorders open too.
   for (const accordion of document.querySelectorAll<HTMLElement>("[data-accordion]")) {
-    for (const button of accordion.querySelectorAll<HTMLButtonElement>("button[aria-controls]")) {
-      button.addEventListener("click", () => {
-        const item = button.closest(".faq-item");
-        const open = button.getAttribute("aria-expanded") !== "true";
-        button.setAttribute("aria-expanded", String(open));
-        item?.classList.toggle("is-open", open);
-      });
-    }
+    accordion.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>("button[aria-controls]");
+      if (!button || document.documentElement.dataset.cmsEditing === "true") return;
+      const item = button.closest(".faq-item");
+      const open = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", String(open));
+      item?.classList.toggle("is-open", open);
+    });
   }
 </script>

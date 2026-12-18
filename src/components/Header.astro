@@ -40,6 +40,7 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
   <div class="mx-auto flex h-[4.5rem] max-w-[92rem] items-center gap-3 px-4 sm:h-20 sm:px-6">
     <a href={homeHref} class="shrink-0" aria-label={lang === "he" ? `${site.brand.nameHe} — דף הבית` : `${site.brand.nameEn} — Home`}>
       <img
+        data-cms-image="site:brand.logo"
         src={site.brand.logo.src}
         width={site.brand.logo.width}
         height={site.brand.logo.height}
@@ -117,6 +118,7 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
       </button>
       <a
         href={site.contact.whatsappHref}
+        data-cms-href="site:contact.whatsappHref"
         target="_blank"
         rel="noopener"
         class="grid size-10 place-items-center rounded-full bg-whatsapp text-white shadow-sm transition hover:scale-105 hover:shadow-md"
@@ -146,7 +148,7 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
 >
   <div class="flex h-full flex-col">
     <div class="flex items-center justify-between border-b border-black/10 px-5 py-4">
-      <img src={site.brand.logo.src} width={site.brand.logo.width} height={site.brand.logo.height} alt="" class="h-10 w-auto" />
+      <img data-cms-image="site:brand.logo" src={site.brand.logo.src} width={site.brand.logo.width} height={site.brand.logo.height} alt="" class="h-10 w-auto" />
       <button type="button" class="grid size-11 cursor-pointer place-items-center rounded-full text-plum hover:bg-surface" data-menu-close>
         <Icon name="close" size={24} />
         <span class="sr-only">{s.closeMenu}</span>
@@ -198,7 +200,13 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
           ))
         }
       </div>
-      <a href={site.contact.whatsappHref} target="_blank" rel="noopener" class="btn btn-whatsapp w-full">
+      <a
+        href={site.contact.whatsappHref}
+        data-cms-href="site:contact.whatsappHref"
+        target="_blank"
+        rel="noopener"
+        class="btn btn-whatsapp w-full"
+      >
         <Icon name="whatsapp" size={20} />
         {s.chatOnWhatsapp}
       </a>

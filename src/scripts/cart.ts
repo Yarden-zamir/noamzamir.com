@@ -1,12 +1,15 @@
-import type { ClientStrings } from "../lib/i18n";
-import {
-  compact,
-  errorStatus,
-  KitshnUnavailableError,
-  loadKitshn,
-  type OrderData,
-  type OrderItem,
-} from "./kitshnClient";
+import { submitCollectionRow } from "kitshn-cms/client";
+import { localePath, type ClientStrings } from "../lib/i18n";
+import type { Lang, Product } from "../lib/types";
+import { compact } from "./compact";
+
+/** One line of an order's `itemsJson`, as the owner inbox lists it. */
+interface OrderItem {
+  slug: string;
+  name: string;
+  qty: number;
+  priceIls: number;
+}
 
 interface CatalogItem {
   slug: string;
@@ -47,6 +50,26 @@ function write(lines: CartLine[]): void {
   }
 }
 
+/** Name, price and photo per slug. Starts from the page's catalog; published shop edits replace it. */
+const catalog = new Map<string, CatalogItem>();
+let onCatalogChange: (() => void) | null = null;
+
+/** Follows published product edits: new products become orderable and prices stay current. */
+export function updateCartCatalog(products: readonly Product[], lang: Lang): void {
+  catalog.clear();
+  for (const p of products) {
+    if (!p?.slug) continue;
+    catalog.set(p.slug, {
+      slug: p.slug,
+      name: p[lang]?.name || p.en?.name || p.slug,
+      priceIls: Number(p.priceIls) || 0,
+      image: p.images?.[0]?.src ?? "",
+      href: localePath(`/product/${p.slug}/`, lang),
+    });
+  }
+  onCatalogChange?.();
+}
+
 let memory: CartLine[] | null = null;
 const lines = () => (memory ??= read());
 const save = (next: CartLine[]) => {
@@ -73,10 +96,9 @@ export function initCart(): void {
   const dialog = document.querySelector<HTMLDialogElement>("#cart-drawer");
   if (!dialog) return;
   const strings = JSON.parse(dialog.dataset.strings ?? "{}") as ClientStrings;
-  const whatsappNumber = dialog.dataset.whatsapp ?? "";
-  const catalog = new Map<string, CatalogItem>(
-    (JSON.parse(dialog.querySelector("[data-catalog]")?.textContent ?? "[]") as CatalogItem[]).map((p) => [p.slug, p]),
-  );
+  if (!catalog.size) {
+    for (const p of JSON.parse(dialog.querySelector("[data-catalog]")?.textContent ?? "[]") as CatalogItem[]) catalog.set(p.slug, p);
+  }
   const list = dialog.querySelector<HTMLUListElement>("[data-cart-items]")!;
   const empty = dialog.querySelector<HTMLElement>("[data-cart-empty]")!;
   const checkout = dialog.querySelector<HTMLElement>("[data-cart-checkout]")!;
@@ -86,6 +108,10 @@ export function initCart(): void {
   const done = dialog.querySelector<HTMLElement>("[data-order-done]")!;
   const submit = dialog.querySelector<HTMLButtonElement>("[data-order-submit]")!;
   const whatsapp = dialog.querySelector<HTMLAnchorElement>("[data-order-whatsapp]")!;
+
+  // The published number, once kitshn-cms has loaded it; the page's own number before that.
+  const whatsappNumber = () =>
+    String(globalThis.__kitshnCms?.store?.site?.contact?.whatsappNumber ?? dialog.dataset.whatsapp ?? "").replace(/\D/g, "");
 
   const items = (): OrderItem[] =>
     lines().flatMap((l) => {
@@ -100,7 +126,7 @@ export function initCart(): void {
       ...list.map((i) => `• ${i.name} × ${i.qty} — ${ils(i.qty * i.priceIls)}`),
       `${strings.total}: ${ils(total(list))}`,
     ].join("\n");
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
+    return `https://wa.me/${whatsappNumber()}?text=${encodeURIComponent(text)}`;
   };
 
   const updateBadges = () => {
@@ -228,32 +254,35 @@ export function initCart(): void {
     submit.disabled = true;
     submit.textContent = strings.sending;
     status.textContent = "";
-    try {
-      const kitshn = await loadKitshn();
-      await kitshn.collection<OrderData>("orders").add(
-        compact<OrderData>({
-          ...data,
-          itemsJson: JSON.stringify(current),
-          totalIls: total(current),
-          lang: strings.lang,
-          status: "new",
-        }),
-      );
+    const result = await submitCollectionRow(
+      "orders",
+      compact({
+        ...data,
+        itemsJson: JSON.stringify(current),
+        totalIls: total(current),
+        lang: strings.lang,
+        status: "new",
+      }),
+    );
+    submit.disabled = false;
+    submit.textContent = strings.placeOrder;
+    if (result.ok) {
       save([]);
       form.reset();
       done.textContent = strings.orderSent;
       done.hidden = false;
       render();
-    } catch (error) {
-      status.className = "min-h-5 text-center text-sm font-semibold text-orange";
-      if (error instanceof KitshnUnavailableError) status.textContent = `${strings.offline} ${strings.orderFallback}`;
-      else if (errorStatus(error) === 429) status.textContent = strings.rateLimited;
-      else status.textContent = `${strings.sendFailed} ${strings.orderFallback}`;
-    } finally {
-      submit.disabled = false;
-      submit.textContent = strings.placeOrder;
+      return;
     }
+    status.className = "min-h-5 text-center text-sm font-semibold text-orange";
+    if (result.reason === "unavailable") status.textContent = `${strings.offline} ${strings.orderFallback}`;
+    else if (result.reason === "rate_limited") status.textContent = strings.rateLimited;
+    else status.textContent = `${strings.sendFailed} ${strings.orderFallback}`;
   });
 
+  onCatalogChange = () => {
+    if (dialog.open) render();
+    else updateBadges();
+  };
   updateBadges();
 }

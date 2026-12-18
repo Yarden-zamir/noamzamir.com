@@ -1,11 +1,6 @@
+import { submitCollectionRow } from "kitshn-cms/client";
 import type { ClientStrings } from "../lib/i18n";
-import {
-  compact,
-  errorStatus,
-  KitshnUnavailableError,
-  loadKitshn,
-  type InquiryData,
-} from "./kitshnClient";
+import { compact } from "./compact";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,11 +34,15 @@ export function initContactForm(): void {
       "",
       `${data.name}${data.phone ? ` · ${data.phone}` : ""}${data.email ? ` · ${data.email}` : ""}`,
     ].join("\n");
+    // The published contact details, once kitshn-cms has loaded them; the page's own before that.
+    const contact = globalThis.__kitshnCms?.store?.site?.contact as { whatsappNumber?: string; email?: string } | undefined;
+    const number = String(contact?.whatsappNumber || fallback.whatsappNumber).replace(/\D/g, "");
+    const email = contact?.email || fallback.email;
     const wa = fallbackBox.querySelector<HTMLAnchorElement>("[data-fallback-whatsapp]");
     const mail = fallbackBox.querySelector<HTMLAnchorElement>("[data-fallback-email]");
-    if (wa) wa.href = whatsappLink(fallback.whatsappNumber, text);
+    if (wa) wa.href = whatsappLink(number, text);
     if (mail)
-      mail.href = `mailto:${fallback.email}?subject=${encodeURIComponent(
+      mail.href = `mailto:${email}?subject=${encodeURIComponent(
         `noamzamir.com — ${data.name}`,
       )}&body=${encodeURIComponent(text)}`;
     fallbackBox.hidden = false;
@@ -80,32 +79,20 @@ export function initContactForm(): void {
     submit.disabled = true;
     submit.textContent = strings.sending;
     say("", "info");
-    try {
-      const kitshn = await loadKitshn();
-      await kitshn.collection<InquiryData>("inquiries").add(
-        compact<InquiryData>({
-          ...data,
-          lang: strings.lang,
-          page: location.pathname,
-          status: "new",
-        }),
-      );
+    const result = await submitCollectionRow(
+      "inquiries",
+      compact({ ...data, lang: strings.lang, page: location.pathname, status: "new" }),
+    );
+    submit.disabled = false;
+    submit.textContent = strings.send;
+    if (result.ok) {
       form.reset();
       say(strings.sent, "ok");
-    } catch (error) {
-      if (error instanceof KitshnUnavailableError) {
-        say(`${strings.offline} ${strings.fallbackLead}`, "info");
-        showFallback(data);
-      } else if (errorStatus(error) === 429) {
-        say(strings.rateLimited, "error");
-        showFallback(data);
-      } else {
-        say(`${strings.sendFailed} ${strings.fallbackLead}`, "error");
-        showFallback(data);
-      }
-    } finally {
-      submit.disabled = false;
-      submit.textContent = strings.send;
+      return;
     }
+    if (result.reason === "unavailable") say(`${strings.offline} ${strings.fallbackLead}`, "info");
+    else if (result.reason === "rate_limited") say(strings.rateLimited, "error");
+    else say(`${strings.sendFailed} ${strings.fallbackLead}`, "error");
+    showFallback(data);
   });
 }

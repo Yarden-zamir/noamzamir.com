@@ -15,10 +15,15 @@ export function galleriesIn(category: Category): Gallery[] {
   return galleries.filter((g) => g.category === category);
 }
 
+/** The key of a category's intro in pages.json (and in the "pages" content section). */
+export function categoryKey(category: Category): "projects" | "customMade" | "specialProjects" {
+  if (category === "projects") return "projects";
+  if (category === "custom-made") return "customMade";
+  return "specialProjects";
+}
+
 export function categoryPage(category: Category): Pages["projects"] {
-  if (category === "projects") return pages.projects;
-  if (category === "custom-made") return pages.customMade;
-  return pages.specialProjects;
+  return pages[categoryKey(category)];
 }
 
 /**

@@ -2,9 +2,11 @@
 interface Props {
   title: string;
   tone?: "teal" | "orange";
+  /** The `data-cms-text` reference of the title. */
+  cmsRef?: string;
 }
 
-const { title, tone = "teal" } = Astro.props;
+const { title, tone = "teal", cmsRef } = Astro.props;
 ---
 
 <header class="pt-8 pb-8 sm:pt-10">
@@ -13,6 +15,7 @@ const { title, tone = "teal" } = Astro.props;
       "text-center text-[2.4rem] font-semibold tracking-tight sm:text-5xl",
       tone === "teal" ? "text-teal" : "text-orange",
     ]}
+    data-cms-text={cmsRef}
   >
     {title}
   </h1>

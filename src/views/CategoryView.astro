@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageTitle from "../components/PageTitle.astro";
 import PortfolioCard from "../components/PortfolioCard.astro";
-import { categoryPage, galleriesIn } from "../lib/data";
+import { categoryKey, categoryPage, galleries, galleriesIn } from "../lib/data";
 import { localePath } from "../lib/i18n";
 import type { Category, Lang } from "../lib/types";
 
@@ -14,6 +14,7 @@ interface Props {
 const { lang, category } = Astro.props;
 const copy = categoryPage(category)[lang];
 const items = galleriesIn(category);
+const ref = `pages:${categoryKey(category)}.${lang}`;
 ---
 
 <BaseLayout
@@ -24,11 +25,11 @@ const items = galleriesIn(category);
   image={items[0]?.featuredImage.src}
 >
   <div class="container-page">
-    <PageTitle title={copy.title} />
-    <div class="prose-copy mx-auto max-w-3xl text-center text-[1.12rem] leading-[1.85]">
+    <PageTitle title={copy.title} cmsRef={`${ref}.title`} />
+    <div class="prose-copy mx-auto max-w-3xl text-center text-[1.12rem] leading-[1.85]" data-cms-paragraphs={`${ref}.paragraphs`}>
       {copy.paragraphs.map((p) => <p>{p}</p>)}
     </div>
-    <ul class="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+    <ul class="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3" data-cms-list="galleries:items" data-cms-renderer="galleryCards" data-category={category}>
       {
         items.map((item, i) => (
           <li class="flex">
@@ -37,6 +38,8 @@ const items = galleriesIn(category);
               title={item[lang].title}
               image={item.featuredImage}
               eager={i < 3}
+              lang={lang}
+              cmsRef={`galleries:items[${galleries.indexOf(item)}]`}
             />
           </li>
         ))

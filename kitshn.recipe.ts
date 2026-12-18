@@ -1,13 +1,16 @@
 import { defineApp, site } from "kitshn";
 
-// Static Astro site on place-edge (Cloudflare R2 + SiteDO SQLite for inquiries and shop orders).
+// Static Astro site on place-edge (Cloudflare R2 + SiteDO SQLite for inquiries, shop orders and published content).
 // Anonymous visitors hold `view` through the Everyone Room: they read the site and submit contact
-// inquiries or shop order requests. Only signed-in Members with `control` can read or update rows
-// at /admin/ or on the kitshn map.
+// inquiries or shop order requests. Only signed-in Members with `control` can read or update rows, edit the
+// content (KV keys `cms-manifest` and `cms-sec-*`) or upload photos, from any page or at /admin/.
 export default defineApp(({ zones }) =>
   site({
     build: "npm ci && npm run build",
     output: "dist",
+    // A missed page gets the site's own "Page not found" page, which also shows galleries and products the owner
+    // added in the Content Studio after the last build (src/scripts/newItemPage.ts).
+    spa: { fallback: "404.html" },
     hostname: zones.includes("noamzamir.com") ? ["noamzamir", "noamzamir.com"] : "noamzamir",
     suggest: { room: "Public apps" },
     previews: true,

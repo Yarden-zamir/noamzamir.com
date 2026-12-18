@@ -6,14 +6,12 @@ export default defineConfig({
   site: "https://noamzamir.com",
   output: "static",
   trailingSlash: "always",
+  // Astro 7 defaults to JSX whitespace rules ("jsx"), which drop spaces between inline elements and text. `true`
+  // keeps the lossless compression of Astro 5, so inline spacing renders as before.
+  compressHTML: true,
   build: { format: "directory" },
   vite: {
+    // kitshn-cms loads the Active Site client (/_kitshn/sdk.js) at runtime with a dynamic import; nothing bundles it.
     plugins: [tailwindcss()],
-    build: {
-      rollupOptions: {
-        // The Active Site runtime serves this module; it is never bundled.
-        external: ["/_kitshn/sdk.js"],
-      },
-    },
   },
 });

@@ -1,0 +1,405 @@
+// The content editor's schema. The data files in src/data/ are the defaults; the owner's published edits live in
+// kitshn KV (`cms-sec-<section id>`) and patch the pages after load. Every field here edits something a visitor sees.
+import type { CollectionSchema, FieldSchema, Label, SectionSchema } from "kitshn-cms/schema";
+import { galleries, pages, products, site } from "./data";
+import type { Lang } from "./types";
+
+/** Section data as the pages read it: `site`, `pages`, `galleries.items` and `products.items`. */
+export const defaults = {
+  site: { brand: site.brand, contact: site.contact, videos: site.videos },
+  pages,
+  galleries: { items: galleries },
+  products: { items: products },
+};
+
+export type CmsStore = typeof defaults;
+
+const L = (en: string, he: string): Label => ({ en, he });
+
+const text = (key: string, label: Label, extra: Partial<Extract<FieldSchema, { type: "text" }>> = {}): FieldSchema => ({
+  key,
+  type: "text",
+  label,
+  ...extra,
+});
+
+/** A title and paragraphs per language, stored as `en.title`, `en.paragraphs`, `he.title`, `he.paragraphs`. */
+const titleAndParagraphs: FieldSchema = {
+  type: "bilingual",
+  label: L("Text", "טקסט"),
+  fields: [
+    text("title", L("Title", "כותרת"), { required: true, maxLength: 140 }),
+    { key: "paragraphs", type: "paragraphs", label: L("Paragraphs", "פסקאות") },
+  ],
+};
+
+const photo = (key: string, label: Label, help?: Label): FieldSchema => ({ key, type: "image", label, ...(help ? { help } : {}) });
+const photos = (key: string, label: Label, help?: Label): FieldSchema => ({
+  key,
+  type: "gallery",
+  label,
+  captions: false,
+  ...(help ? { help } : {}),
+});
+
+const ltr = { dir: "ltr" } as const;
+const rtl = { dir: "rtl" } as const;
+
+const slugHelp = L(
+  "The page address: /<slug>/ and /he/<slug>/. Lowercase letters, digits and dashes.",
+  "כתובת הדף: ‎/<slug>/‎ ו־‎/he/<slug>/‎. אותיות לועזיות קטנות, ספרות ומקפים.",
+);
+
+export const sections: SectionSchema[] = [
+  {
+    id: "site",
+    label: L("Brand, contact & videos", "מותג, פרטי קשר וסרטונים"),
+    description: L(
+      "The logo and name, the contact details in the header and footer, and the videos above the footer.",
+      "הלוגו והשם, פרטי הקשר בכותרת ובתחתית האתר, והסרטונים שמעל התחתית.",
+    ),
+    page: "/#contact",
+    fields: [
+      {
+        key: "brand",
+        type: "object",
+        label: L("Brand", "מותג"),
+        fields: [
+          text("nameEn", L("Name (English)", "שם (אנגלית)"), { ...ltr, required: true }),
+          text("nameHe", L("Name (Hebrew)", "שם (עברית)"), { ...rtl, required: true }),
+          text("taglineEn", L("Tagline (English)", "סלוגן (אנגלית)"), ltr),
+          text("taglineHe", L("Tagline (Hebrew)", "סלוגן (עברית)"), rtl),
+          photo("logo", L("Logo", "לוגו")),
+        ],
+      },
+      {
+        key: "contact",
+        type: "object",
+        label: L("Contact details", "פרטי קשר"),
+        fields: [
+          text("phoneDisplay", L("Phone (as shown)", "טלפון (כפי שמוצג)"), ltr),
+          text("phoneHref", L("Phone link", "קישור טלפון"), { ...ltr, help: L("Such as tel:+972502661401", "למשל tel:+972502661401") }),
+          text("whatsappNumber", L("WhatsApp number", "מספר וואטסאפ"), {
+            ...ltr,
+            help: L("Digits with the country code, such as 972502661401. Used for order and contact messages.", "ספרות עם קידומת המדינה, למשל 972502661401. משמש להודעות הזמנה ופנייה."),
+          }),
+          { key: "whatsappHref", type: "url", label: L("WhatsApp link", "קישור וואטסאפ") },
+          text("email", L("Email (as shown)", "אימייל (כפי שמוצג)"), ltr),
+          text("emailHref", L("Email link", "קישור אימייל"), { ...ltr, help: L("Such as mailto:name@example.com", "למשל mailto:name@example.com") }),
+          text("locationEn", L("Location (English)", "מיקום (אנגלית)"), ltr),
+          text("locationHe", L("Location (Hebrew)", "מיקום (עברית)"), rtl),
+          { key: "mapsHref", type: "url", label: L("Map link", "קישור למפה") },
+        ],
+      },
+      {
+        key: "videos",
+        type: "list",
+        label: L("Videos above the footer", "סרטונים מעל התחתית"),
+        itemNoun: L("video", "סרטון"),
+        itemLabel: (item: { titleEn?: string; titleHe?: string }, i: number, locale: string) =>
+          (locale === "he" ? item.titleHe : item.titleEn) || item.titleEn || `#${i + 1}`,
+        itemImage: "thumbnail",
+        uniqueKey: "id",
+        defaultItem: { id: "", titleEn: "", titleHe: "", thumbnail: "" },
+        fields: [
+          text("id", L("YouTube video", "סרטון יוטיוב"), {
+            ...ltr,
+            required: true,
+            help: L("The video ID or its YouTube link.", "מזהה הסרטון או הקישור שלו ביוטיוב."),
+          }),
+          text("titleEn", L("Title (English)", "כותרת (אנגלית)"), ltr),
+          text("titleHe", L("Title (Hebrew)", "כותרת (עברית)"), rtl),
+          {
+            key: "thumbnail",
+            type: "image",
+            valueFormat: "src",
+            label: L("Thumbnail", "תמונה מקדימה"),
+            help: L("Leave empty to use YouTube's own thumbnail.", "השאירו ריק כדי להשתמש בתמונה של יוטיוב."),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "pages",
+    label: L("Pages", "דפים"),
+    description: L(
+      "Home, About, the three portfolio intros, My Home and the FAQ.",
+      "דף הבית, אודות, שלושת דפי הפרויקטים, הבית שלי ושאלות נפוצות.",
+    ),
+    page: "/",
+    fields: [
+      {
+        key: "home",
+        type: "object",
+        label: L("Home page", "דף הבית"),
+        fields: [
+          photos("slides", L("Hero slideshow", "מצגת ראשית")),
+          {
+            type: "bilingual",
+            label: L("Welcome and feature cards", "פתיחה וכרטיסים"),
+            layout: "tabs",
+            fields: [
+              text("welcomeTitle", L("Welcome title", "כותרת פתיחה"), { required: true, maxLength: 90 }),
+              { key: "welcomeParagraphs", type: "paragraphs", label: L("Welcome text", "טקסט פתיחה") },
+              text("readMoreText", L("Button text", "טקסט הכפתור")),
+              text("readMoreHref", L("Button link", "קישור הכפתור"), ltr),
+              {
+                key: "cards",
+                type: "list",
+                label: L("Feature cards", "כרטיסים"),
+                itemNoun: L("card", "כרטיס"),
+                itemLabel: "title",
+                itemImage: "image",
+                defaultItem: { title: "", paragraphs: [], buttonText: "", href: "/", image: { src: "", alt: "" } },
+                fields: [
+                  text("title", L("Title", "כותרת"), { required: true }),
+                  { key: "paragraphs", type: "paragraphs", label: L("Text", "טקסט") },
+                  text("buttonText", L("Button text", "טקסט הכפתור")),
+                  text("href", L("Button link", "קישור הכפתור"), ltr),
+                  photo("image", L("Photo", "תמונה")),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        key: "about",
+        type: "object",
+        label: L("About", "אודות"),
+        collapsed: true,
+        fields: [
+          titleAndParagraphs,
+          photos("portraits", L("Portraits beside the text", "תמונות לצד הטקסט")),
+          photos("gallery", L("Workshop gallery", "גלריית הסדנה")),
+        ],
+      },
+      { key: "projects", type: "object", label: L("Projects intro", "פתיח פרויקטים"), collapsed: true, fields: [titleAndParagraphs] },
+      { key: "customMade", type: "object", label: L("Custom Made intro", "פתיח התאמה אישית"), collapsed: true, fields: [titleAndParagraphs] },
+      {
+        key: "specialProjects",
+        type: "object",
+        label: L("Special Projects intro", "פתיח פרויקטים מיוחדים"),
+        collapsed: true,
+        fields: [titleAndParagraphs],
+      },
+      {
+        key: "myHome",
+        type: "object",
+        label: L("My Home", "הבית שלי"),
+        collapsed: true,
+        fields: [titleAndParagraphs, photos("photos", L("Photos", "תמונות"))],
+      },
+      {
+        key: "faq",
+        type: "object",
+        label: L("FAQ", "שאלות נפוצות"),
+        collapsed: true,
+        fields: [
+          {
+            type: "bilingual",
+            label: L("Questions and answers", "שאלות ותשובות"),
+            layout: "tabs",
+            fields: [
+              text("title", L("Title", "כותרת"), { required: true }),
+              { key: "intro", type: "textarea", label: L("Intro", "פתיח"), rows: 2 },
+              {
+                key: "items",
+                type: "list",
+                label: L("Questions", "שאלות"),
+                itemNoun: L("question", "שאלה"),
+                itemLabel: "q",
+                defaultItem: { q: "", a: "" },
+                fields: [
+                  text("q", L("Question", "שאלה"), { required: true }),
+                  { key: "a", type: "textarea", label: L("Answer", "תשובה"), rows: 4 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "galleries",
+    label: L("Galleries", "גלריות"),
+    description: L(
+      "Every project and custom-made gallery. A new gallery shows on its category page right away.",
+      "כל גלריות הפרויקטים וההתאמה האישית. גלריה חדשה מופיעה מיד בדף הקטגוריה שלה.",
+    ),
+    page: "/projects/",
+    fields: [
+      {
+        key: "items",
+        type: "list",
+        label: L("Galleries", "גלריות"),
+        itemNoun: L("gallery", "גלריה"),
+        itemLabel: "{locale}.title",
+        itemImage: "featuredImage",
+        uniqueKey: "slug",
+        defaultItem: () => ({
+          slug: `gallery-${Date.now().toString(36)}`,
+          category: "custom-made",
+          featuredImage: { src: "", alt: "" },
+          en: { title: "New gallery", paragraphs: [] },
+          he: { title: "גלריה חדשה", paragraphs: [] },
+          photos: [],
+        }),
+        fields: [
+          text("slug", L("Slug", "מזהה בכתובת"), { ...ltr, required: true, help: slugHelp }),
+          {
+            key: "category",
+            type: "select",
+            label: L("Category", "קטגוריה"),
+            required: true,
+            options: [
+              { value: "projects", label: L("Projects", "פרויקטים") },
+              { value: "custom-made", label: L("Custom Made", "התאמה אישית") },
+              { value: "special-projects", label: L("Special Projects", "פרויקטים מיוחדים") },
+            ],
+          },
+          photo("featuredImage", L("Card photo", "תמונת הכרטיס")),
+          titleAndParagraphs,
+          photos("photos", L("Photos", "תמונות")),
+        ],
+      },
+    ],
+  },
+  {
+    id: "products",
+    label: L("Shop products", "מוצרי החנות"),
+    description: L(
+      "Names, prices, stock, measurements and photos of the shop products.",
+      "שמות, מחירים, מלאי, מידות ותמונות של מוצרי החנות.",
+    ),
+    page: "/shop/",
+    fields: [
+      {
+        key: "items",
+        type: "list",
+        label: L("Products", "מוצרים"),
+        itemNoun: L("product", "מוצר"),
+        itemLabel: "{locale}.name",
+        itemImage: "images[0]",
+        uniqueKey: "slug",
+        defaultItem: () => ({
+          slug: `product-${Date.now().toString(36)}`,
+          priceIls: 0,
+          regularPriceIls: 0,
+          onSale: false,
+          inStock: true,
+          specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
+          tags: [],
+          images: [],
+          en: { name: "New product", shipping: products[0]?.en.shipping ?? "", leadTime: products[0]?.en.leadTime ?? "", description: [] },
+          he: { name: "מוצר חדש", shipping: products[0]?.he.shipping ?? "", leadTime: products[0]?.he.leadTime ?? "", description: [] },
+        }),
+        fields: [
+          text("slug", L("Slug", "מזהה בכתובת"), {
+            ...ltr,
+            required: true,
+            help: L("The page address: /product/<slug>/. Lowercase letters, digits and dashes.", "כתובת הדף: ‎/product/<slug>/‎. אותיות לועזיות קטנות, ספרות ומקפים."),
+          }),
+          {
+            type: "bilingual",
+            label: L("Name and texts", "שם וטקסטים"),
+            fields: [
+              text("name", L("Name", "שם"), { required: true }),
+              { key: "description", type: "paragraphs", label: L("Description", "תיאור") },
+              text("shipping", L("Shipping", "משלוח")),
+              text("leadTime", L("Lead time", "זמן אספקה")),
+            ],
+          },
+          { key: "priceIls", type: "number", label: L("Price", "מחיר"), min: 0, step: 1, unit: "₪", required: true },
+          {
+            key: "regularPriceIls",
+            type: "number",
+            label: L("Regular price", "מחיר רגיל"),
+            min: 0,
+            step: 1,
+            unit: "₪",
+            help: L("Shown crossed out when the product is on sale.", "מוצג מחוק כשהמוצר במבצע."),
+          },
+          { key: "onSale", type: "boolean", label: L("On sale", "במבצע") },
+          { key: "inStock", type: "boolean", label: L("In stock", "במלאי") },
+          {
+            key: "specs",
+            type: "object",
+            label: L("Specifications", "מפרט"),
+            fields: [
+              text("woodEn", L("Wood (English)", "סוג עץ (אנגלית)"), ltr),
+              text("woodHe", L("Wood (Hebrew)", "סוג עץ (עברית)"), rtl),
+              text("height", L("Height", "גובה"), ltr),
+              text("width", L("Width", "רוחב"), ltr),
+              text("length", L("Length", "אורך"), ltr),
+            ],
+          },
+          photos("images", L("Photos", "תמונות")),
+        ],
+      },
+    ],
+  },
+];
+
+const statuses = ["new", "replied", "archived"];
+
+export const collections: CollectionSchema[] = [
+  {
+    name: "inquiries",
+    label: L("Messages", "פניות"),
+    statuses,
+    nameField: "name",
+    emailField: "email",
+    phoneField: "phone",
+    messageField: "message",
+    replySubject: L("Re: your message to Noam Zamir", "בהמשך לפנייתך לנועם זמיר"),
+    fields: [
+      { key: "name", label: L("Name", "שם") },
+      { key: "email", label: L("Email", "אימייל"), format: "email" },
+      { key: "phone", label: L("Phone", "טלפון"), format: "phone" },
+      { key: "message", label: L("Message", "הודעה"), format: "multiline" },
+      { key: "lang", label: L("Language", "שפה") },
+      { key: "page", label: L("Sent from", "נשלח מהדף") },
+    ],
+  },
+  {
+    name: "orders",
+    label: L("Orders", "הזמנות"),
+    statuses,
+    nameField: "name",
+    emailField: "email",
+    phoneField: "phone",
+    messageField: "shippingNotes",
+    itemsField: "itemsJson",
+    replySubject: L("Your order from Noam Zamir", "ההזמנה שלך מנועם זמיר"),
+    fields: [
+      { key: "name", label: L("Name", "שם") },
+      { key: "email", label: L("Email", "אימייל"), format: "email" },
+      { key: "phone", label: L("Phone", "טלפון"), format: "phone" },
+      { key: "itemsJson", label: L("Items", "פריטים"), format: "items" },
+      { key: "totalIls", label: L("Total (₪)", "סה״כ (₪)") },
+      { key: "shippingNotes", label: L("Delivery address & notes", "כתובת למשלוח והערות"), format: "multiline" },
+      { key: "lang", label: L("Language", "שפה") },
+    ],
+  },
+];
+
+/** The editor configuration shared by every page and /admin/. */
+export function cmsBaseConfig(lang: Lang) {
+  return {
+    siteName: lang === "he" ? site.brand.nameHe : site.brand.nameEn,
+    locale: lang,
+    dir: lang === "he" ? ("rtl" as const) : ("ltr" as const),
+    locales: ["en", "he"],
+    defaults,
+    sections,
+    collections,
+    live: true,
+    adminPath: "/admin/",
+    siteUrl: lang === "he" ? "/he/" : "/",
+    phoneCountryCode: "972",
+    images: { maxDim: 1600, quality: 0.84 },
+  };
+}

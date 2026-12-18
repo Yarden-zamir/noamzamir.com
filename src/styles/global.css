@@ -23,6 +23,12 @@
   --shadow-header: 0 4px 18px -6px rgb(31 31 31 / 0.18);
 }
 
+/* kitshn-cms (footer login, owner toolbar, Content Studio, lightbox, slideshow) in the site's colors. */
+:root {
+  --cms-accent: #5f0f40;
+  --cms-accent-2: #02c39a;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

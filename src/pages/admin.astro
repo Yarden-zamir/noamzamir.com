@@ -1,4 +1,5 @@
 ---
+import "kitshn-cms/styles.css";
 import "../styles/global.css";
 import { site } from "../lib/data";
 ---
@@ -9,7 +10,7 @@ import { site } from "../lib/data";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Inbox | {site.brand.nameEn}</title>
+    <title>Content Studio | {site.brand.nameEn}</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,101 +20,10 @@ import { site } from "../lib/data";
     />
   </head>
   <body class="min-h-dvh bg-surface">
-    <header class="bg-white shadow-[var(--shadow-header)]">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3 sm:px-6">
-        <a href="/" class="shrink-0" aria-label="Back to the site">
-          <img src={site.brand.logo.src} width={site.brand.logo.width} height={site.brand.logo.height} alt={site.brand.logo.alt} class="h-11 w-auto" />
-        </a>
-        <h1 class="font-heading text-xl font-bold text-plum">Owner inbox</h1>
-        <div class="ms-auto flex items-center gap-3 text-sm" data-admin-user></div>
-      </div>
-    </header>
-
-    <main id="main" class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <p class="text-muted" data-admin-state role="status" aria-live="polite">Checking access…</p>
-
-      <section data-admin-signin hidden class="mx-auto mt-6 max-w-md rounded-2xl bg-white p-8 text-center shadow-[var(--shadow-card)]">
-        <h2 class="text-2xl font-bold text-plum">Sign in to read messages</h2>
-        <p class="mt-3 text-muted" data-signin-text>
-          Contact messages and order requests are visible only to the site owner.
-        </p>
-        <button type="button" class="btn btn-plum mt-6" data-login>Sign in with kitshn</button>
-      </section>
-
-      <div data-admin-app hidden>
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="inline-flex rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label="Collections">
-            <button type="button" role="tab" class="tab" data-tab="inquiries" aria-selected="true">
-              Messages <span class="count" data-count="inquiries"></span>
-            </button>
-            <button type="button" role="tab" class="tab" data-tab="orders" aria-selected="false">
-              Orders <span class="count" data-count="orders"></span>
-            </button>
-          </div>
-          <label class="ms-auto flex items-center gap-2 text-sm">
-            <span class="font-semibold">Show</span>
-            <select class="field w-auto py-1.5" data-filter>
-              <option value="open">New &amp; replied</option>
-              <option value="new">New</option>
-              <option value="replied">Replied</option>
-              <option value="archived">Archived</option>
-              <option value="all">All</option>
-            </select>
-          </label>
-          <button type="button" class="btn border border-plum/30 bg-white px-4 py-1.5 text-sm text-plum hover:bg-plum/5" data-refresh>Refresh</button>
-        </div>
-        <ul class="mt-6 grid gap-4" data-rows aria-live="polite"></ul>
-        <p class="mt-6 text-center text-muted" data-empty hidden>Nothing here.</p>
-      </div>
-    </main>
-
-    <style is:global>
-      .tab {
-        cursor: pointer;
-        border-radius: 9999px;
-        padding: 0.4rem 1.1rem;
-        font-weight: 700;
-        color: var(--color-plum);
-      }
-      .tab[aria-selected="true"] {
-        background: var(--color-plum);
-        color: #fff;
-      }
-      .tab .count:not(:empty) {
-        margin-inline-start: 0.35rem;
-        border-radius: 9999px;
-        background: var(--color-orange);
-        padding: 0 0.45rem;
-        font-size: 0.75rem;
-        color: #fff;
-      }
-      .pill {
-        display: inline-flex;
-        align-items: center;
-        border-radius: 9999px;
-        padding: 0.1rem 0.7rem;
-        font-size: 0.8rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-      .pill-new {
-        background: rgb(227 100 20 / 0.14);
-        color: #b44a08;
-      }
-      .pill-replied {
-        background: rgb(2 195 154 / 0.15);
-        color: #027a60;
-      }
-      .pill-archived {
-        background: rgb(31 31 31 / 0.08);
-        color: #555;
-      }
-    </style>
-
+    <!-- kitshn-cms mounts the Content Studio and the Messages & Orders inbox here (src/scripts/adminStudio.ts). -->
+    <main id="studio" class="min-h-dvh"></main>
     <script>
-      import { initAdmin } from "../scripts/admin";
-      initAdmin();
+      import "../scripts/adminStudio";
     </script>
   </body>
 </html>

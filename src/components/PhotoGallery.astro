@@ -7,13 +7,23 @@ interface Props {
   lang: Lang;
   label: string;
   class?: string;
+  /** The `data-cms-gallery` reference of the photos, such as `pages:myHome.photos`. */
+  cmsRef?: string;
 }
 
-const { photos, lang, label, class: className = "" } = Astro.props;
+const { photos, lang, label, class: className = "", cmsRef } = Astro.props;
 const s = t(lang);
 ---
 
-<div class:list={["justified", className]} data-lightbox-group role="list" aria-label={label}>
+<div
+  class:list={["justified", className]}
+  data-lightbox-group
+  role="list"
+  aria-label={label}
+  data-cms-gallery={cmsRef}
+  data-cms-render="photos"
+  data-open-label={s.openPhoto}
+>
   {
     photos.map((photo, i) => (
       <a

@@ -6,16 +6,19 @@ interface Props {
   title: string;
   image: Photo;
   eager?: boolean;
+  /** The gallery's reference, such as `galleries:items[3]`: the card edits its title and photo. */
+  cmsRef?: string;
+  lang?: "en" | "he";
 }
 
-const { href, title, image, eager = false } = Astro.props;
+const { href, title, image, eager = false, cmsRef, lang = "en" } = Astro.props;
 ---
 
 <a
   href={href}
   class="group flex w-full flex-col overflow-hidden rounded-[3px] bg-plum shadow-[var(--shadow-card)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)]"
 >
-  <span class="block aspect-[4/3] overflow-hidden bg-surface">
+  <span class="block aspect-[4/3] overflow-hidden bg-surface" data-cms-image={cmsRef && `${cmsRef}.featuredImage`}>
     <img
       src={image.src}
       width={image.width}
@@ -28,6 +31,7 @@ const { href, title, image, eager = false } = Astro.props;
   </span>
   <span
     class="flex min-h-[5rem] flex-1 items-center justify-center px-5 py-4 text-center text-[1.08rem] leading-snug text-white transition-colors group-hover:bg-plum-dark"
+    data-cms-text={cmsRef && `${cmsRef}.${lang}.title`}
   >
     {title}
   </span>

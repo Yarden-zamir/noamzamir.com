@@ -16,10 +16,10 @@ const copy = myHome[lang];
 
 <BaseLayout lang={lang} title={copy.title} description={copy.paragraphs.slice(0, 2).join(" ")} section="my-home" image={myHome.photos[0]?.src}>
   <div class="container-page">
-    <PageTitle title={copy.title} />
-    <div class="prose-copy mx-auto max-w-4xl text-[1.08rem] leading-[1.9] [&>p+p]:mt-4">
+    <PageTitle title={copy.title} cmsRef={`pages:myHome.${lang}.title`} />
+    <div class="prose-copy mx-auto max-w-4xl text-[1.08rem] leading-[1.9] [&>p+p]:mt-4" data-cms-paragraphs={`pages:myHome.${lang}.paragraphs`}>
       {copy.paragraphs.map((p) => <p>{p}</p>)}
     </div>
-    <PhotoGallery photos={myHome.photos} lang={lang} label={copy.title} class="mt-10" />
+    <PhotoGallery photos={myHome.photos} lang={lang} label={copy.title} class="mt-10" cmsRef="pages:myHome.photos" />
   </div>
 </BaseLayout>

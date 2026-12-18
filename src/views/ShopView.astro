@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageTitle from "../components/PageTitle.astro";
 import ProductCard from "../components/ProductCard.astro";
-import { productsByDefault } from "../lib/data";
+import { products, productsByDefault } from "../lib/data";
 import { t } from "../lib/i18n";
 import type { Lang } from "../lib/types";
 
@@ -22,7 +22,7 @@ const description =
   <div class="container-page max-w-[78rem]">
     <PageTitle title={s.shop} />
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <p class="text-[1.05rem]" data-result-count>{s.showingAll(productsByDefault.length)}</p>
+      <p class="text-[1.05rem]" data-result-count data-template={s.showingAll(0).replace("0", "{n}")}>{s.showingAll(productsByDefault.length)}</p>
       <label class="flex items-center gap-2">
         <span class="sr-only">{s.sortLabel}</span>
         <select
@@ -35,11 +35,16 @@ const description =
         </select>
       </label>
     </div>
-    <ul class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4" data-product-grid>
+    <ul
+      class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4"
+      data-product-grid
+      data-cms-list="products:items"
+      data-cms-renderer="productCards"
+    >
       {
         productsByDefault.map((product, i) => (
           <li>
-            <ProductCard product={product} lang={lang} index={i} eager={i < 4} />
+            <ProductCard product={product} lang={lang} index={i} eager={i < 4} cmsRef={`products:items[${products.indexOf(product)}]`} />
           </li>
         ))
       }
@@ -50,6 +55,7 @@ const description =
 <script>
   const grid = document.querySelector<HTMLElement>("[data-product-grid]");
   const select = document.querySelector<HTMLSelectElement>("[data-sort]");
+  const count = document.querySelector<HTMLElement>("[data-result-count]");
   if (grid && select) {
     const apply = () => {
       const items = [...grid.children] as HTMLElement[];
@@ -68,6 +74,12 @@ const description =
       if (select.value === "default") url.searchParams.delete("orderby");
       else url.searchParams.set("orderby", select.value);
       history.replaceState(null, "", url);
+    });
+    // Published shop edits re-render the grid in the default order: keep the visitor's sort and the count.
+    grid.addEventListener("products:rendered", (event) => {
+      const n = (event as CustomEvent<{ count: number }>).detail.count;
+      if (count?.dataset.template) count.textContent = count.dataset.template.replace("{n}", String(n));
+      if (select.value !== "default") apply();
     });
     const initial = new URLSearchParams(location.search).get("orderby");
     if (initial && [...select.options].some((o) => o.value === initial)) {
