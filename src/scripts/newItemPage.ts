@@ -9,9 +9,9 @@ const BRAND = { en: "Noam Zamir", he: "נועם זמיר" } as const;
 export function mountNewItemPage(store: CmsStore): boolean {
   const notFound = document.querySelector<HTMLElement>("[data-not-found]");
   if (!notFound) return false;
-  const match = /^\/(?:(he)\/)?(?:(product)\/)?([^/]+)\/?$/.exec(decodeURI(location.pathname));
+  const match = /^\/(?:(en)\/)?(?:(product)\/)?([^/]+)\/?$/.exec(decodeURI(location.pathname));
   if (!match) return false;
-  const lang: Lang = match[1] ? "he" : "en";
+  const lang: Lang = match[1] ? "en" : "he";
   const kind = match[2] ? "product" : "gallery";
   const slug = match[3];
   const list = (kind === "product" ? store.products?.items : store.galleries?.items) as (Gallery | Product)[] | undefined;

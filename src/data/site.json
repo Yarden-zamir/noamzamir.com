@@ -40,35 +40,35 @@
     "en": [
       {
         "label": "Home",
-        "href": "/"
+        "href": "/en/"
       },
       {
         "label": "About",
-        "href": "/about/"
+        "href": "/en/about/"
       },
       {
         "label": "Projects",
-        "href": "/projects/"
+        "href": "/en/projects/"
       },
       {
         "label": "Custom Made",
-        "href": "/custom-made/"
+        "href": "/en/custom-made/"
       },
       {
         "label": "Special Projects",
-        "href": "/special-projects/"
+        "href": "/en/special-projects/"
       },
       {
         "label": "Shop",
-        "href": "/shop/"
+        "href": "/en/shop/"
       },
       {
         "label": "My Home",
-        "href": "/my-home/"
+        "href": "/en/my-home/"
       },
       {
         "label": "FAQ",
-        "href": "/faq/"
+        "href": "/en/faq/"
       },
       {
         "label": "Contact",
@@ -78,35 +78,35 @@
     "he": [
       {
         "label": "בית",
-        "href": "/he/"
+        "href": "/"
       },
       {
         "label": "אודות",
-        "href": "/he/about/"
+        "href": "/about/"
       },
       {
         "label": "פרויקטים",
-        "href": "/he/projects/"
+        "href": "/projects/"
       },
       {
         "label": "התאמה אישית",
-        "href": "/he/custom-made/"
+        "href": "/custom-made/"
       },
       {
         "label": "פרויקטים מיוחדים",
-        "href": "/he/special-projects/"
+        "href": "/special-projects/"
       },
       {
         "label": "חנות",
-        "href": "/he/shop/"
+        "href": "/shop/"
       },
       {
         "label": "הבית על הואדי",
-        "href": "/he/my-home/"
+        "href": "/my-home/"
       },
       {
         "label": "שאלות ותשובות",
-        "href": "/he/faq/"
+        "href": "/faq/"
       },
       {
         "label": "צור קשר",

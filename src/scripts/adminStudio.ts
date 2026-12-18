@@ -3,25 +3,26 @@
 import { mountCmsStudio } from "kitshn-cms/editor";
 import { cmsBaseConfig } from "../lib/cmsConfig";
 import { site } from "../lib/data";
+import { defaultLang, dir, pathLang } from "../lib/i18n";
 import type { Lang } from "../lib/types";
 
-/** `?lang=he`, else the language of the page the owner came from, else the browser's. */
+/** `?lang=en`, else the language of the page the owner came from, else Hebrew. */
 function studioLang(): Lang {
   const asked = new URLSearchParams(location.search).get("lang");
   if (asked === "he" || asked === "en") return asked;
   try {
     const from = document.referrer ? new URL(document.referrer) : null;
-    if (from && from.origin === location.origin) return from.pathname.startsWith("/he/") ? "he" : "en";
+    if (from && from.origin === location.origin) return pathLang(from.pathname);
   } catch {
-    // An unreadable referrer falls through to the browser language.
+    // An unreadable referrer falls through to the default language.
   }
-  return navigator.language.toLowerCase().startsWith("he") ? "he" : "en";
+  return defaultLang;
 }
 
 const lang = studioLang();
 document.documentElement.lang = lang;
-document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
-if (lang === "he") document.title = `סטודיו תוכן | ${site.brand.nameHe}`;
+document.documentElement.dir = dir(lang);
+if (lang === "en") document.title = `Content Studio | ${site.brand.nameEn}`;
 
 const container = document.querySelector<HTMLElement>("#studio");
 if (container) void mountCmsStudio(container, cmsBaseConfig(lang));

@@ -45,7 +45,7 @@
         "You are welcome to contact us and together we will fulfill your dreams."
       ],
       "readMoreText": "Read More",
-      "readMoreHref": "/about/",
+      "readMoreHref": "/en/about/",
       "cards": [
         {
           "title": "Our Projects",
@@ -53,7 +53,7 @@
             "Each project starts with getting to know the clients, their needs and desires. Over time, mutual trust and a solid relationship are built and allow for freedom of creation and the fulfillment of the homeowner’s dream."
           ],
           "buttonText": "To view projects",
-          "href": "/projects/",
+          "href": "/en/projects/",
           "image": {
             "src": "/images/project-aaaf96b59c.webp",
             "width": 1003,
@@ -67,7 +67,7 @@
             "Each piece of furniture can be custom made according to your specific needs Did you see something you like? We can match size, shape and color to your space and personal preferences."
           ],
           "buttonText": "To Custom Made",
-          "href": "/custom-made/",
+          "href": "/en/custom-made/",
           "image": {
             "src": "/images/custom-made-46cef31954.webp",
             "width": 865,
@@ -81,7 +81,7 @@
             "From time to time, we have an opportunity not to be missed. Opportunity for a new challenge, meeting people, trips and experiences in another country… Italy…Sweden… California…"
           ],
           "buttonText": "To Special Projects",
-          "href": "/special-projects/",
+          "href": "/en/special-projects/",
           "image": {
             "src": "/images/special-projects-213514d90f.webp",
             "width": 697,
@@ -95,7 +95,7 @@
             "Out of responsibility for the earth and respect for wood and soil I create mostly wood from reuse. The main raw material in my work is French oak which was used as large wine barrels."
           ],
           "buttonText": "To About",
-          "href": "/about/",
+          "href": "/en/about/",
           "image": {
             "src": "/images/photo-ce8468b074.webp",
             "width": 1354,
@@ -109,7 +109,7 @@
             "Feel free to enter the shop and find the furniture that suits you."
           ],
           "buttonText": "To Shop",
-          "href": "/shop/",
+          "href": "/en/shop/",
           "image": {
             "src": "/images/shop-51a01aef47.webp",
             "width": 1600,
@@ -127,7 +127,7 @@
         "מוזמנים ליצור איתי קשר וביחד נגשים את חלומכם."
       ],
       "readMoreText": "המשך קריאה",
-      "readMoreHref": "/he/about/",
+      "readMoreHref": "/about/",
       "cards": [
         {
           "title": "הפרויקטים שלנו",
@@ -135,7 +135,7 @@
             "כל פרויקט מתחיל בהיכרות עם הלקוח, צרכיו ורצונותיו. עם הזמן נבנה אמון הדדי וקשר המאפשר חופש יצירה והגשמת חלומו של הלקוח."
           ],
           "buttonText": "לפרויקטים",
-          "href": "/he/projects/",
+          "href": "/projects/",
           "image": {
             "src": "/images/project-aaaf96b59c.webp",
             "width": 1003,
@@ -149,7 +149,7 @@
             "כל רהיט ניתן להזמנה לפי צרכי הלקוח ראיתם כאן משהו שאהבתם? נדאג להתאים אותו לגודל, לצורה או לצבע שתרצו… מחכה לטלפון שלכם"
           ],
           "buttonText": "להתאמה אישית",
-          "href": "/he/custom-made/",
+          "href": "/custom-made/",
           "image": {
             "src": "/images/custom-made-46cef31954.webp",
             "width": 865,
@@ -163,7 +163,7 @@
             "מידי פעם מתגלגלת לידינו הזדמנות שאסור להחמיץ הזדמנות לאתגר חדש, מפגש עם אנשים, טיולים וחוויות בארץ אחרת… איטליה…שבדיה… קליפורניה…"
           ],
           "buttonText": "לפרויקטים המיוחדים",
-          "href": "/he/special-projects/",
+          "href": "/special-projects/",
           "image": {
             "src": "/images/special-projects-213514d90f.webp",
             "width": 697,
@@ -177,7 +177,7 @@
             "מתוך אחריות לכדור הארץ ומתן כבוד לעץ ולאדמה אני יוצר בעיקר בעץ משימוש חוזר. חומר הגלם העיקרי בעבודתי הוא עץ אלון צרפתי ששימש כחביות יין גדולות."
           ],
           "buttonText": "לאודות",
-          "href": "/he/about/",
+          "href": "/about/",
           "image": {
             "src": "/images/photo-ce8468b074.webp",
             "width": 1354,
@@ -191,7 +191,7 @@
             "מוזמנים להיכנס לחנות ולמצוא את הרהיט המתאים לכם."
           ],
           "buttonText": "לחנות",
-          "href": "/he/shop/",
+          "href": "/shop/",
           "image": {
             "src": "/images/shop-51a01aef47.webp",
             "width": 1600,

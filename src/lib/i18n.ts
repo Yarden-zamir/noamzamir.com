@@ -1,20 +1,28 @@
 import type { Lang } from "./types";
 
-export const langs: readonly Lang[] = ["en", "he"];
+/** Hebrew is the default language: it lives at `/`, English at `/en/`. */
+export const defaultLang: Lang = "he";
+
+export const langs: readonly Lang[] = ["he", "en"];
 
 export const dir = (lang: Lang): "ltr" | "rtl" => (lang === "he" ? "rtl" : "ltr");
 
-/** `/about/` in English is `/he/about/` in Hebrew. `path` is the English path and starts with `/`. */
+/** `/about/` in Hebrew is `/en/about/` in English. `path` is the Hebrew (default) path and starts with `/`. */
 export function localePath(path: string, lang: Lang): string {
-  if (lang === "en" || path.startsWith("#")) return path;
-  return path === "/" ? "/he/" : `/he${path}`;
+  if (lang === defaultLang || path.startsWith("#")) return path;
+  return path === "/" ? "/en/" : `/en${path}`;
 }
 
-/** The English path of any page path: `/he/about/` → `/about/`. */
+/** The language of a page path: `/en/...` is English, every other path Hebrew. */
+export function pathLang(pathname: string): Lang {
+  return pathname === "/en" || pathname.startsWith("/en/") ? "en" : defaultLang;
+}
+
+/** The Hebrew (default) path of any page path: `/en/about/` → `/about/`. */
 export function basePath(pathname: string): string {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  if (path === "/he/") return "/";
-  return path.startsWith("/he/") ? path.slice(3) : path;
+  if (path === "/en/") return "/";
+  return path.startsWith("/en/") ? path.slice(3) : path;
 }
 
 /** The same page in the other language. */

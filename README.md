@@ -1,6 +1,6 @@
 # noamzamir.com
 
-The bilingual (English and Hebrew) site of Noam Zamir — handcrafted woodwork from reclaimed wood. It is a static Astro 7 site that runs as a [kitshn](https://kitshn.yarden-zamir.com) Active Site: contact messages, shop order requests and the owner's content edits are stored by the site itself, with no separate server. The content editor, inbox and widgets come from the shared [kitshn-cms](https://github.com/Yarden-zamir/kitshn-cms) package.
+The bilingual (Hebrew and English) site of Noam Zamir — handcrafted woodwork from reclaimed wood. It is a static Astro 7 site that runs as a [kitshn](https://kitshn.yarden-zamir.com) Active Site: contact messages, shop order requests and the owner's content edits are stored by the site itself, with no separate server. The content editor, inbox and widgets come from the shared [kitshn-cms](https://github.com/Yarden-zamir/kitshn-cms) package.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design, routes and data, and [kitshn.md](kitshn.md) for hosting.
 
@@ -31,16 +31,16 @@ KITSHN_TRY_AS=owner kitshn try                # as the owner: toolbar, inline ed
 | `src/data/*.json` | All page copy, galleries, products and image metadata, in English and Hebrew |
 | `src/lib/` | Typed data access (`data.ts`), types, UI strings with path helpers (`i18n.ts`), and the content editor's schema (`cmsConfig.ts`) |
 | `src/views/` | One view per page type; each takes `lang` |
-| `src/pages/` | Thin English routes and their `/he/` twins; `/admin/` is the Content Studio and inbox |
+| `src/pages/` | Thin Hebrew routes at the root (the default language) and their English twins under `/en/`; `/admin/` is the Content Studio and inbox |
 | `src/components/` | Header, footer with contact form and owner login, cart drawer, hero, galleries, cards, prices |
 | `src/scripts/` | Browser code: `cmsBoot.ts` (every page), `cmsRender.ts` (re-rendered lists), contact form, cart, `/admin/` |
-| `public/` | Optimized images, favicon and `_redirects` for legacy Hebrew URLs |
+| `public/` | Optimized images, favicon and `_redirects` for legacy Hebrew and `/he/` URLs |
 
 ## Editing content
 
 The owner edits the live site: **Owner Login** at the end of the footer, then **Edit Page** to change text and photos in place, or **Content Studio** (also at `/admin/`) for every section, new galleries and new products. **Save & Publish** makes the change visible to every visitor at once. Edits are stored in kitshn KV over the defaults below; *Reset to site defaults* in the Studio returns a section to them.
 
-The defaults live in `src/data/*.json`. Change text, photos or prices there and deploy. Every gallery photo needs `src`, `width`, `height` and `alt`; the width and height keep the justified galleries free of layout shift. A new gallery entry gets `/<slug>/` and `/he/<slug>/` pages automatically, and a new product gets `/product/<slug>/` and `/he/product/<slug>/`.
+The defaults live in `src/data/*.json`. Change text, photos or prices there and deploy. Every gallery photo needs `src`, `width`, `height` and `alt`; the width and height keep the justified galleries free of layout shift. A new gallery entry gets `/<slug>/` (Hebrew) and `/en/<slug>/` (English) pages automatically, and a new product gets `/product/<slug>/` and `/en/product/<slug>/`.
 
 ## Messages and orders
 

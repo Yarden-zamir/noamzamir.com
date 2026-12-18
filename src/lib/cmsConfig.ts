@@ -2,6 +2,7 @@
 // kitshn KV (`cms-sec-<section id>`) and patch the pages after load. Every field here edits something a visitor sees.
 import type { CollectionSchema, FieldSchema, Label, SectionSchema } from "kitshn-cms/schema";
 import { galleries, pages, products, site } from "./data";
+import { dir, langs, localePath } from "./i18n";
 import type { Lang } from "./types";
 
 /** Section data as the pages read it: `site`, `pages`, `galleries.items` and `products.items`. */
@@ -46,8 +47,8 @@ const ltr = { dir: "ltr" } as const;
 const rtl = { dir: "rtl" } as const;
 
 const slugHelp = L(
-  "The page address: /<slug>/ and /he/<slug>/. Lowercase letters, digits and dashes.",
-  "כתובת הדף: ‎/<slug>/‎ ו־‎/he/<slug>/‎. אותיות לועזיות קטנות, ספרות ומקפים.",
+  "The page address: /<slug>/ (Hebrew) and /en/<slug>/ (English). Lowercase letters, digits and dashes.",
+  "כתובת הדף: ‎/<slug>/‎ (עברית) ו־‎/en/<slug>/‎ (אנגלית). אותיות לועזיות קטנות, ספרות ומקפים.",
 );
 
 export const sections: SectionSchema[] = [
@@ -391,15 +392,15 @@ export function cmsBaseConfig(lang: Lang) {
   return {
     siteName: lang === "he" ? site.brand.nameHe : site.brand.nameEn,
     locale: lang,
-    dir: lang === "he" ? ("rtl" as const) : ("ltr" as const),
-    locales: ["en", "he"],
+    dir: dir(lang),
+    locales: [...langs],
     defaults,
     sections,
     collections,
     storage: { kind: "collection", collection: "cms" } as const,
     live: false,
     adminPath: "/admin/",
-    siteUrl: lang === "he" ? "/he/" : "/",
+    siteUrl: localePath("/", lang),
     phoneCountryCode: "972",
     images: { maxDim: 1600, quality: 0.84 },
   };

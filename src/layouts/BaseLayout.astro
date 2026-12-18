@@ -29,7 +29,7 @@ const canonical = new URL(Astro.url.pathname, origin).href;
 const enUrl = new URL(counterpartPath(Astro.url.pathname, "en"), origin).href;
 const heUrl = new URL(counterpartPath(Astro.url.pathname, "he"), origin).href;
 const ogImage = new URL(image ?? "/images/4-cd3813d7be.webp", origin).href;
-const isEnglishHome = basePath(Astro.url.pathname) === "/";
+const isHome = basePath(Astro.url.pathname) === "/";
 const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}â€¦` : description;
 ---
 
@@ -44,7 +44,7 @@ const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}â
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={enUrl} />
     <link rel="alternate" hreflang="he" href={heUrl} />
-    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={heUrl} />
     <meta name="theme-color" content="#5F0F40" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
@@ -66,15 +66,15 @@ const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}â
       href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Montserrat:wght@400;500;600;700&display=swap"
     />
     {
-      isEnglishHome && (
+      isHome && lang === "he" && (
         <script
           type="application/ld+json"
           set:html={JSON.stringify({
             "@context": "https://schema.org",
             "@type": "LocalBusiness",
-            name: site.brand.nameEn,
-            alternateName: site.brand.nameHe,
-            slogan: site.brand.taglineEn,
+            name: site.brand.nameHe,
+            alternateName: site.brand.nameEn,
+            slogan: site.brand.taglineHe,
             url: origin.href,
             image: ogImage,
             telephone: site.contact.phoneHref.replace("tel:", ""),

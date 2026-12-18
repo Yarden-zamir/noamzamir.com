@@ -3,7 +3,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import PageTitle from "../components/PageTitle.astro";
 import PhotoGallery from "../components/PhotoGallery.astro";
 import Price from "../components/Price.astro";
-import { t } from "../lib/i18n";
+import { site } from "../lib/data";
+import { dir, langs, localePath, t } from "../lib/i18n";
 import type { Photo } from "../lib/types";
 
 const en = t("en");
@@ -12,15 +13,33 @@ const he = t("he");
 const placeholder: Photo[] = [{ src: "/favicon.png", width: 4, height: 3, alt: "" }];
 ---
 
-<BaseLayout lang="en" title={en.notFoundTitle} description={en.notFoundText} section="none" noindex>
+<BaseLayout lang="he" title={he.notFoundTitle} description={he.notFoundText} section="none" noindex>
+  <!--
+    One fallback page serves every missed address. Hebrew is the default; an /en/ address switches the document to
+    English before the page scripts read its language (src/scripts/cmsRender.ts `pageLang`).
+  -->
+  <script is:inline define:vars={{ enTitle: `${en.notFoundTitle} | ${site.brand.nameEn}` }}>
+    if (/^\/en(\/|$)/.test(location.pathname)) {
+      document.documentElement.lang = "en";
+      document.documentElement.dir = "ltr";
+      document.title = enTitle;
+    }
+  </script>
   <div class="container-page py-20 text-center" data-not-found>
     <p class="font-heading text-7xl font-bold text-orange">404</p>
-    <h1 class="mt-4 text-3xl font-semibold text-teal">{en.notFoundTitle}</h1>
-    <p class="mt-3 text-lg">{en.notFoundText}</p>
-    <p class="mt-1 text-lg" lang="he" dir="rtl">{he.notFoundText}</p>
+    <div class="[html[lang=en]_&]:hidden" lang="he" dir="rtl">
+      <h1 class="mt-4 text-3xl font-semibold text-teal">{he.notFoundTitle}</h1>
+      <p class="mt-3 text-lg">{he.notFoundText}</p>
+      <p class="mt-1 text-lg" lang="en" dir="ltr">{en.notFoundText}</p>
+    </div>
+    <div class="hidden [html[lang=en]_&]:block" lang="en" dir="ltr">
+      <h1 class="mt-4 text-3xl font-semibold text-teal">{en.notFoundTitle}</h1>
+      <p class="mt-3 text-lg">{en.notFoundText}</p>
+      <p class="mt-1 text-lg" lang="he" dir="rtl">{he.notFoundText}</p>
+    </div>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a href="/" class="btn btn-plum">{en.backHome}</a>
-      <a href="/he/" class="btn btn-teal" lang="he">{he.backHome}</a>
+      <a href={localePath("/", "he")} class="btn btn-plum" lang="he">{he.backHome}</a>
+      <a href={localePath("/", "en")} class="btn btn-teal" lang="en">{en.backHome}</a>
     </div>
   </div>
 
@@ -29,19 +48,19 @@ const placeholder: Photo[] = [{ src: "/favicon.png", width: 4, height: 3, alt: "
     fills one of these templates from the published content when the address matches it. `@REF@` is the item.
   -->
   {
-    (["en", "he"] as const).map((lang) => {
+    langs.map((lang) => {
       const s = t(lang);
       return (
         <>
           <template data-new-page="gallery" data-lang={lang}>
-            <div class="container-page" lang={lang} dir={lang === "he" ? "rtl" : "ltr"}>
+            <div class="container-page" lang={lang} dir={dir(lang)}>
               <PageTitle title="" tone="orange" cmsRef={`@REF@.${lang}.title`} />
               <div class="prose-copy max-w-none text-[1.1rem] leading-[1.9]" data-cms-paragraphs={`@REF@.${lang}.paragraphs`}></div>
               <PhotoGallery photos={placeholder} lang={lang} label="" class="mt-10" cmsRef="@REF@.photos" />
             </div>
           </template>
           <template data-new-page="product" data-lang={lang}>
-            <div class="container-page max-w-[78rem] pt-8" lang={lang} dir={lang === "he" ? "rtl" : "ltr"}>
+            <div class="container-page max-w-[78rem] pt-8" lang={lang} dir={dir(lang)}>
               <div class="grid gap-10 md:grid-cols-2 lg:gap-14">
                 <PhotoGallery photos={placeholder} lang={lang} label="" cmsRef="@REF@.images" />
                 <div>

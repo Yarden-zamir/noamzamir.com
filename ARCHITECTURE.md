@@ -39,30 +39,30 @@ Rebuild [noamzamir.com](https://noamzamir.com/) ("Noam Zamir — Make your house
 3. **YouTube Facade Previews**: Replace heavy black iframe rectangles above the footer with instant-loading local 16:9 thumbnails (`yt-UkWJHDQVPkE.jpg`, `yt-LdQDho2PmDo.jpg`, cropped free of letterbox and pillar bars), crisp title overlays, and centered play buttons; `kitshn-cms` `initYouTubeFacades` loads the YouTube `nocookie` player on click.
 4. **Modern Lightbox**: Every gallery image opens in the `kitshn-cms` lightbox with keyboard navigation (`←`, `→`, `Esc`), touch swipe, zoom, image counter (`3 / 18`), caption, and preloading.
 5. **Justified/Responsive Masonry Galleries**: Crisp rounded (`8px`) photo tiles using real image aspect ratios (`width` / `height` attributes on every `<img>`) for zero CLS and smooth hover elevation.
-6. **Clean Punctuation & Bilingual Completeness**: Fix stray RTL/LTR punctuation artifacts (e.g., `.Each project...`, `...Each piece...`) and add full Hebrew support for the Shop and Product pages (`/he/shop/`, `/he/product/<slug>/`) in addition to English.
+6. **Clean Punctuation & Bilingual Completeness**: Fix stray RTL/LTR punctuation artifacts (e.g., `.Each project...`, `...Each piece...`) and add full Hebrew support for the Shop and Product pages (`/shop/`, `/product/<slug>/`) alongside English (`/en/shop/`, `/en/product/<slug>/`).
 7. **Card & Button Micro-interactions**: Subtle hover scale on portfolio & product photos, smooth shadow elevation, accessible focus rings, and `prefers-reduced-motion` support.
 
-## Route Structure (Bilingual EN LTR + HE RTL)
+## Route Structure (Hebrew RTL default + English LTR)
 
-Every English route has a direct Hebrew twin (and vice versa), wired directly into the header flag switcher and `<link rel="alternate" hreflang="...">`:
+Hebrew is the default language: every Hebrew route lives at the root and has an English twin under `/en/`. The header flag switcher and `<link rel="alternate" hreflang="...">` connect the twins, and `hreflang="x-default"` points at the Hebrew page.
 
-| Page | English (LTR) | Hebrew (RTL) |
+| Page | Hebrew (RTL, default) | English (LTR) |
 | --- | --- | --- |
-| Home | `/` | `/he/` |
-| About | `/about/` | `/he/about/` |
-| Projects (8 homes) | `/projects/` | `/he/projects/` |
-| Custom Made (9 categories) | `/custom-made/` | `/he/custom-made/` |
-| Special Projects (3 projects) | `/special-projects/` | `/he/special-projects/` |
-| My Home / הבית על הואדי | `/my-home/` | `/he/my-home/` |
-| FAQ | `/faq/` | `/he/faq/` |
-| Shop (8 products) | `/shop/` | `/he/shop/` |
-| Product detail | `/product/[slug]/` | `/he/product/[slug]/` |
-| Gallery/Post detail (20 items) | `/[slug]/` | `/he/[slug]/` |
-| Content Studio + Messages & Orders inbox (kitshn control) | `/admin/` | `/admin/?lang=he` |
+| Home | `/` | `/en/` |
+| About | `/about/` | `/en/about/` |
+| Projects (8 homes) | `/projects/` | `/en/projects/` |
+| Custom Made (9 categories) | `/custom-made/` | `/en/custom-made/` |
+| Special Projects (3 projects) | `/special-projects/` | `/en/special-projects/` |
+| My Home / הבית על הואדי | `/my-home/` | `/en/my-home/` |
+| FAQ | `/faq/` | `/en/faq/` |
+| Shop (8 products) | `/shop/` | `/en/shop/` |
+| Product detail | `/product/[slug]/` | `/en/product/[slug]/` |
+| Gallery/Post detail (20 items) | `/[slug]/` | `/en/[slug]/` |
+| Content Studio + Messages & Orders inbox (kitshn control) | `/admin/` | `/admin/?lang=en` |
 
-A gallery or product the owner adds in the Content Studio has no prebuilt page until the next build. The recipe's `spa: { fallback: "404.html" }` serves the not-found page (`noindex`) for a missed page, and `src/scripts/newItemPage.ts` renders the new item there when the address names one. Any other missed address shows the site's own "Page not found".
+A gallery or product the owner adds in the Content Studio has no prebuilt page until the next build. The recipe's `spa: { fallback: "404.html" }` serves the not-found page (`noindex`, Hebrew by default and English for an `/en/` address) for a missed page, and `src/scripts/newItemPage.ts` renders the new item there when the address names one. Any other missed address shows the site's own "Page not found".
 
-Legacy Hebrew percent-encoded URLs and the zero-width-space `/wooden-bathtubs%E2%80%8B/` URL are mapped via `public/_redirects` so old bookmarks keep working.
+Legacy Hebrew percent-encoded URLs, every former `/he/...` address (`/he/*` → `/:splat`) and the zero-width-space `/wooden-bathtubs%E2%80%8B/` URL are mapped via `public/_redirects` so old bookmarks keep working.
 
 ## Active Site Features (`/_kitshn/sdk.js` through `kitshn-cms`)
 
@@ -94,7 +94,7 @@ The data files in `src/data/` are the defaults and build every page. Published e
 
 All scraped site content and optimized local WebP image metadata live in `src/data/`:
 - `src/data/site.json`: Brand, navigation, footer contact info and videos (EN + HE)
-- `src/lib/i18n.ts`: UI labels (EN + HE), path helpers for the `/` ↔ `/he/` twins, and the strings browser scripts receive
+- `src/lib/i18n.ts`: UI labels (EN + HE), path helpers for the Hebrew `/` ↔ English `/en/` twins, and the strings browser scripts receive
 - `src/data/pages.json`: Home (hero slides, welcome, 5 split cards), About, Projects intro, Custom Made intro, Special Projects intro, My Home (story + 38 photos), FAQ (intro + Q&A items) — both EN & HE
 - `src/data/galleries.json`: All 20 bilingual gallery entries (9 Custom Made, 8 Projects, 3 Special Projects) with paired EN/HE titles, intros, featured images, and full ordered photo lists with `src`, `width`, `height`, `alt`
 - `src/data/products.json`: All 8 shop products with EN + HE translations, regular/sale prices (ILS ₪), wood type, dimensions, shipping, lead time, a short description, tags, and full image galleries
