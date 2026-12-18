@@ -9,7 +9,7 @@ export default defineApp(({ zones }) =>
     build: "npm ci && npm run build",
     output: "dist",
     hostname: zones.includes("noamzamir.com") ? ["noamzamir", "noamzamir.com"] : "noamzamir",
-    suggest: { room: "Everyone" },
+    suggest: { room: "Public apps" },
     previews: true,
     kv: true,
     live: true,
