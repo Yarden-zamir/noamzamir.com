@@ -11,6 +11,16 @@ export default defineApp(
     hostname: ["noamzamir", "noamzamir.com"],
     suggest: { room: "Everyone" },
     previews: true,
+    kv: true,
+    live: true,
+    uploads: {
+      enabled: true,
+      maxBytes: 20_000_000,
+      maxTotalBytes: 1_000_000_000,
+      read: "view",
+      create: "control",
+      delete: "control",
+    },
     collections: {
       inquiries: {
         shape: {
