@@ -234,6 +234,15 @@ export function initCart(): void {
     memory = null;
     render();
   });
+  // A page prerendered on hover, or restored from the back/forward cache, may hold an older cart.
+  const resync = () => {
+    memory = null;
+    render();
+  };
+  document.addEventListener("prerenderingchange", resync);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) resync();
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

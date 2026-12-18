@@ -40,7 +40,7 @@ const rtl = lang === "he";
             class="size-full object-cover"
             loading={i === 0 ? "eager" : "lazy"}
             fetchpriority={i === 0 ? "high" : "low"}
-            decoding="async"
+            decoding={i === 0 ? "sync" : "async"}
           />
         </figure>
       ))

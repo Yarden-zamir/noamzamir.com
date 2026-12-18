@@ -5,6 +5,7 @@ import Header from "../components/Header.astro";
 import Videos from "../components/Videos.astro";
 import ContactFooter from "../components/ContactFooter.astro";
 import CartDrawer from "../components/CartDrawer.astro";
+import PrefetchGuard from "../components/PrefetchGuard.astro";
 import { site } from "../lib/data";
 import { basePath, counterpartPath, dir, t } from "../lib/i18n";
 import type { Lang, Section } from "../lib/types";
@@ -17,9 +18,11 @@ interface Props {
   image?: string;
   /** Keep the page out of search results (the not-found page). */
   noindex?: boolean;
+  /** The page's largest above-the-fold image (the home page's first hero slide), fetched before the CSS asks for it. */
+  preloadImage?: string;
 }
 
-const { lang, title, description, section, image, noindex = false } = Astro.props;
+const { lang, title, description, section, image, noindex = false, preloadImage } = Astro.props;
 const s = t(lang);
 const brand = lang === "he" ? site.brand.nameHe : site.brand.nameEn;
 const tagline = lang === "he" ? site.brand.taglineHe : site.brand.taglineEn;
@@ -31,6 +34,22 @@ const heUrl = new URL(counterpartPath(Astro.url.pathname, "he"), origin).href;
 const ogImage = new URL(image ?? "/images/4-cd3813d7be.webp", origin).href;
 const isHome = basePath(Astro.url.pathname) === "/";
 const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}â€¦` : description;
+
+// Chrome and Edge prerender a public page when the pointer rests on its link, and prefetch it on pointer down.
+// Never /admin or /_kitshn/ (editor, login, uploads), downloads, or links marked `data-no-prerender`.
+const notSpeculated = [
+  { not: { href_matches: "/admin" } },
+  { not: { href_matches: "/admin/*" } },
+  { not: { href_matches: "/_kitshn/*" } },
+  { not: { selector_matches: "[data-no-prerender]" } },
+  { not: { selector_matches: "[download]" } },
+];
+const speculationRules = Astro.url.pathname.startsWith("/admin")
+  ? null
+  : JSON.stringify({
+      prerender: [{ source: "document", where: { and: [{ href_matches: "/*" }, ...notSpeculated] }, eagerness: "moderate" }],
+      prefetch: [{ source: "document", where: { and: [{ href_matches: "/*" }, ...notSpeculated] }, eagerness: "conservative" }],
+    });
 ---
 
 <!doctype html>
@@ -38,6 +57,7 @@ const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}â
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <PrefetchGuard />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     {noindex && <meta name="robots" content="noindex" />}
@@ -61,10 +81,12 @@ const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}â
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Montserrat:wght@400;500;600;700&display=swap"
     />
+    {speculationRules && <script type="speculationrules" is:inline set:html={speculationRules} />}
     {
       isHome && lang === "he" && (
         <script

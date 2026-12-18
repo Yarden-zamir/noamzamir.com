@@ -1,0 +1,32 @@
+---
+// Marks every link to /admin or /_kitshn/ with `data-astro-prefetch="false"`, so Astro's hover prefetch never
+// loads the editor, a login or logout address, or an upload. kitshn-cms adds and rewrites links at runtime, so the
+// guard watches the document from the <head>: its observer runs before Astro's prefetch script sees a new link.
+// The speculation rules in BaseLayout exclude the same addresses on their own.
+---
+
+<script is:inline>
+  (() => {
+    const blocked = /^\/(admin(\/|$)|_kitshn\/)/;
+    const mark = (a) => {
+      const href = a.getAttribute("href");
+      if (!href) return;
+      try {
+        const url = new URL(href, location.href);
+        if (url.origin === location.origin && blocked.test(url.pathname)) a.setAttribute("data-astro-prefetch", "false");
+      } catch {}
+    };
+    const scan = (node) => {
+      if (node.nodeType !== 1) return;
+      if (node.tagName === "A") mark(node);
+      for (const a of node.querySelectorAll("a[href]")) mark(a);
+    };
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "attributes") {
+          if (record.target.tagName === "A") mark(record.target);
+        } else for (const node of record.addedNodes) scan(node);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });
+  })();
+</script>

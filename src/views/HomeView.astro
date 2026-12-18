@@ -15,7 +15,7 @@ const description = copy.welcomeParagraphs.join(" ").replace(/[“”"]/g, "");
 const ref = `pages:home.${lang}`;
 ---
 
-<BaseLayout lang={lang} title={copy.welcomeTitle} description={description} section="home" image={home.slides[0]?.src}>
+<BaseLayout lang={lang} title={copy.welcomeTitle} description={description} section="home" image={home.slides[0]?.src} preloadImage={home.slides[0]?.src}>
   <HeroSlider slides={home.slides} lang={lang} cmsRef="pages:home.slides" />
 
   <section class="container-page pt-10 pb-6 text-center sm:pt-12" aria-labelledby="welcome-title">
