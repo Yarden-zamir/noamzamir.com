@@ -1,5 +1,5 @@
 ---
-import { t } from "../lib/i18n";
+import { photoAlt, t } from "../lib/i18n";
 import type { Lang, Photo } from "../lib/types";
 
 interface Props {
@@ -26,30 +26,33 @@ const ratio = (photo: Photo) => (photo.width && photo.height ? photo.width / pho
   data-open-label={s.openPhoto}
 >
   {
-    photos.map((photo, i) => (
-      <a
-        href={photo.src}
-        role="listitem"
-        class="tile group overflow-hidden rounded-lg bg-surface shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] focus-visible:-translate-y-0.5"
-        style={`--ar: ${ratio(photo).toFixed(4)}`}
-        data-lightbox-item
-        data-width={photo.width}
-        data-height={photo.height}
-        data-caption={photo.alt}
-        aria-label={`${s.openPhoto} ${i + 1} / ${photos.length}`}
-      >
-        <span class="pad" />
-        <img
-          src={photo.src}
-          width={photo.width || undefined}
-          height={photo.height || undefined}
-          alt={photo.alt}
-          loading={i < 4 ? "eager" : "lazy"}
-          decoding="async"
-          class="transition duration-500 group-hover:scale-[1.03]"
-        />
-      </a>
-    ))
+    photos.map((photo, i) => {
+      const alt = photoAlt(photo.alt, lang);
+      return (
+        <a
+          href={photo.src}
+          role="listitem"
+          class="tile group overflow-hidden rounded-lg bg-surface shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] focus-visible:-translate-y-0.5"
+          style={`--ar: ${ratio(photo).toFixed(4)}`}
+          data-lightbox-item
+          data-width={photo.width}
+          data-height={photo.height}
+          data-caption={alt}
+          aria-label={`${s.openPhoto} ${i + 1} / ${photos.length}`}
+        >
+          <span class="pad" />
+          <img
+            src={photo.src}
+            width={photo.width || undefined}
+            height={photo.height || undefined}
+            alt={alt}
+            loading={i < 4 ? "eager" : "lazy"}
+            decoding="async"
+            class="transition duration-500 group-hover:scale-[1.03]"
+          />
+        </a>
+      );
+    })
   }
 </div>
 <template data-tpl>

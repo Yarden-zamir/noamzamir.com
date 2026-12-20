@@ -1,5 +1,6 @@
 // Localizes the shared 404.html chrome (language-switcher flags on both HE & EN, plus full English chrome on `/en/*`)
 // before cart, contact form, and CMS hydration scripts read DOM attributes or strings.
+import { sanitizeUrl } from "kitshn-cms/hydrate";
 import { counterpartPath, isNavItemActive, pathLang, type ClientStrings } from "../lib/i18n";
 import type { Lang, NavItem } from "../lib/types";
 
@@ -88,9 +89,10 @@ function localizeNavList(ul: HTMLElement | null, items: NavItem[], desktop: bool
     const a = li.querySelector<HTMLAnchorElement>("a");
     if (a) {
       swapNavFont(a);
-      a.setAttribute("href", item.href);
+      const safeHref = sanitizeUrl(item.href, { allowMailTel: true }) ?? "/";
+      a.setAttribute("href", safeHref);
       a.setAttribute("data-cms-href", `site:nav.en[${i}].href`);
-      const active = isNavItemActive(item.href, location.pathname);
+      const active = isNavItemActive(safeHref, location.pathname);
       if (active) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
       if (desktop) {

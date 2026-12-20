@@ -1,9 +1,9 @@
 ---
-import { formatIls, t } from "../lib/i18n";
+import { formatIls, isProductOnSale, t } from "../lib/i18n";
 import type { Lang, Product } from "../lib/types";
 
 interface Props {
-  product: Pick<Product, "priceIls" | "regularPriceIls" | "onSale">;
+  product: Pick<Product, "priceIls" | "regularPriceIls" | "onSale"> & { inStock?: boolean };
   lang: Lang;
   class?: string;
   regularClass?: string;
@@ -13,17 +13,17 @@ interface Props {
 
 const { product, lang, class: className = "", regularClass = "text-sm font-normal text-muted/70", cmsRef } = Astro.props;
 const s = t(lang);
-const sale = product.onSale && product.regularPriceIls > product.priceIls;
+const sale = isProductOnSale(product);
 ---
 
 <!-- src/scripts/cmsRender.ts `fillPrice` updates this block from published shop edits. -->
 <p class:list={["flex items-baseline", className]} data-price data-cms-list={cmsRef} data-cms-renderer={cmsRef && "price"}>
   <del class={regularClass} data-price-regular hidden={!sale}>
     <span class="sr-only">{s.regularPrice}:</span>
-    <bdi data-price-regular-value>{formatIls(product.regularPriceIls)}</bdi>
+    <bdi data-price-regular-value>{formatIls(Number(product.regularPriceIls) || 0)}</bdi>
   </del>
   <span>
     <span class="sr-only" data-price-current-label hidden={!sale}>{s.currentPrice}:</span>
-    <bdi data-price-value>{formatIls(product.priceIls)}</bdi>
+    <bdi data-price-value>{formatIls(Number(product.priceIls) || 0)}</bdi>
   </span>
 </p>

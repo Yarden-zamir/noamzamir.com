@@ -2,7 +2,7 @@
 // truth; no site copy is baked into Git or client JS. Every field here edits something a visitor sees.
 import { createEmptyStore } from "kitshn-cms/fetch";
 import type { CollectionSchema, FieldSchema, Label, SectionSchema } from "kitshn-cms/schema";
-import { defaultNav, dir, langs, localePath, t } from "./i18n";
+import { defaultNav, langs, localePath, t } from "./i18n";
 import type { Lang, Product } from "./types";
 
 const L = (en: string, he: string): Label => ({ en, he });
@@ -18,18 +18,17 @@ const text = (key: string, label: Label, extra: Partial<Extract<FieldSchema, { t
 });
 
 /** Slug text field with lowercase kebab-case pattern metadata and bilingual guidance. */
-const slugField = (help: Label, placeholder: string): FieldSchema =>
-  ({
-    key: "slug",
-    type: "text",
-    label: L("Slug", "מזהה בכתובת"),
-    dir: "ltr",
-    required: true,
-    maxLength: 80,
-    placeholder,
-    pattern: SLUG_PATTERN_SOURCE,
-    help,
-  }) as FieldSchema;
+const slugField = (help: Label, placeholder: string): FieldSchema => ({
+  key: "slug",
+  type: "text",
+  label: L("Slug", "מזהה בכתובת"),
+  dir: "ltr",
+  required: true,
+  maxLength: 80,
+  placeholder,
+  pattern: SLUG_PATTERN_SOURCE,
+  help,
+});
 
 /** A title and paragraphs per language, stored as `en.title`, `en.paragraphs`, `he.title`, `he.paragraphs`. */
 const titleAndParagraphs: FieldSchema = {
@@ -47,6 +46,7 @@ const photos = (key: string, label: Label, help?: Label): FieldSchema => ({
   type: "gallery",
   label,
   captions: false,
+  localizedAlt: true,
   ...(help ? { help } : {}),
 });
 
@@ -54,13 +54,13 @@ const ltr = { dir: "ltr" } as const;
 const rtl = { dir: "rtl" } as const;
 
 const slugHelp = L(
-  "The page address: /<slug>/ (Hebrew) and /en/<slug>/ (English). Pattern: ^[a-z0-9][a-z0-9-]*$ (lowercase letters, digits and dashes).",
-  "כתובת הדף: ‎/<slug>/‎ (עברית) ו־‎/en/<slug>/‎ (אנגלית). תבנית: ^[a-z0-9][a-z0-9-]*$ (אותיות לועזיות קטנות, ספרות ומקפים).",
+  "Used in the page address — lowercase English letters, numbers, and hyphens only (e.g. wooden-stairs).",
+  "משמש לכתובת הדף — אותיות באנגלית קטנות, ספרות ומקפים בלבד (למשל wooden-stairs).",
 );
 
 const productSlugHelp = L(
-  "The page address: /product/<slug>/ (Hebrew) and /en/product/<slug>/ (English). Pattern: ^[a-z0-9][a-z0-9-]*$ (lowercase letters, digits and dashes).",
-  "כתובת הדף: ‎/product/<slug>/‎ (עברית) ו־‎/en/product/<slug>/‎ (אנגלית). תבנית: ^[a-z0-9][a-z0-9-]*$ (אותיות לועזיות קטנות, ספרות ומקפים).",
+  "Used in the product page address — lowercase English letters, numbers, and hyphens only (e.g. oak-wooden-sink).",
+  "משמש לכתובת דף המוצר — אותיות באנגלית קטנות, ספרות ומקפים בלבד (למשל oak-wooden-sink).",
 );
 
 const enStrings = t("en");
@@ -69,7 +69,7 @@ const heStrings = t("he");
 export const sections: SectionSchema[] = [
   {
     id: "site",
-    label: L("Brand, contact, nav & videos", "מותג, פרטי קשר, ניווט וסרטונים"),
+    label: L("Site Info", "פרטי האתר"),
     description: L(
       "The logo, brand text, navigation menu, contact details, social links, and the videos above the footer.",
       "הלוגו, פרטי המותג, תפריט הניווט, פרטי הקשר, קישורים לרשתות חברתיות והסרטונים שמעל התחתית.",
@@ -120,17 +120,8 @@ export const sections: SectionSchema[] = [
             type: "phone",
             label: L("WhatsApp number", "מספר וואטסאפ"),
             help: L(
-              "Digits with the country code, such as 972502661401. Used for order and contact messages.",
-              "ספרות עם קידומת המדינה, למשל 972502661401. משמש להודעות הזמנה ופנייה.",
-            ),
-          },
-          {
-            key: "whatsappHref",
-            type: "url",
-            label: L("WhatsApp link", "קישור וואטסאפ"),
-            help: L(
-              "Optional — derived automatically from WhatsApp number when left empty or changed.",
-              "אופציונלי — נגזר אוטומטית ממספר הוואטסאפ כשהשדה ריק או כשהמספר מתעדכן.",
+              "Digits with the country code, such as 972502661401. Used for header, footer, cart, and product WhatsApp buttons.",
+              "ספרות עם קידומת המדינה, למשל 972502661401. מעדכן את כל כפתורי הוואטסאפ באתר, בעגלה ובדפי המוצר.",
             ),
           },
           { key: "email", type: "email", label: L("Email (as shown)", "אימייל (כפי שמוצג)") },
@@ -152,7 +143,7 @@ export const sections: SectionSchema[] = [
             label: L("Social links", "רשתות חברתיות"),
             itemNoun: L("link", "קישור"),
             itemLabel: "label",
-            defaultItem: { label: "", href: "https://" },
+            defaultItem: { label: "", href: "" },
             fields: [
               text("label", L("Label", "שם"), { required: true }),
               { key: "href", type: "url", label: L("Link", "קישור"), required: true },
@@ -388,8 +379,8 @@ export const sections: SectionSchema[] = [
           slug: `gallery-${Date.now().toString(36)}`,
           category: "custom-made",
           featuredImage: { src: "", alt: "" },
-          en: { title: "New gallery", paragraphs: [] },
-          he: { title: "גלריה חדשה", paragraphs: [] },
+          en: { title: "", paragraphs: [] },
+          he: { title: "", paragraphs: [] },
           photos: [],
         }),
         fields: [
@@ -433,21 +424,21 @@ export const sections: SectionSchema[] = [
           const sample = (globalThis as { __kitshnCms?: { store?: { products?: { items?: Product[] } } } }).__kitshnCms?.store?.products?.items?.[0];
           return {
             slug: `product-${Date.now().toString(36)}`,
-            priceIls: 0,
-            regularPriceIls: 0,
+            priceIls: null,
+            regularPriceIls: null,
             onSale: false,
             inStock: true,
             specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
             tags: [],
             images: [],
             en: {
-              name: "New product",
+              name: "",
               shipping: sample?.en?.shipping || enStrings.defaultShipping,
               leadTime: sample?.en?.leadTime || enStrings.defaultLeadTime,
               description: [],
             },
             he: {
-              name: "מוצר חדש",
+              name: "",
               shipping: sample?.he?.shipping || heStrings.defaultShipping,
               leadTime: sample?.he?.leadTime || heStrings.defaultLeadTime,
               description: [],
@@ -466,7 +457,7 @@ export const sections: SectionSchema[] = [
               text("leadTime", L("Lead time", "זמן אספקה")),
             ],
           },
-          { key: "priceIls", type: "number", label: L("Price", "מחיר"), min: 0, step: 1, unit: "₪", required: true },
+          { key: "priceIls", type: "number", label: L("Price", "מחיר"), min: 1, step: 1, unit: "₪", required: true },
           {
             key: "regularPriceIls",
             type: "number",
@@ -555,15 +546,37 @@ export type CmsStore = typeof defaults;
 
 export const PRODUCTION_ADMIN_URL = "https://noamzamir.com/admin/";
 
-export const TRUSTED_PREVIEW_ORIGINS = [
-  "https://noamzamir.com",
-  "https://noamzamir.yarden-zamir.com",
-  "http://127.0.0.1:4321",
-  "http://localhost:4321",
-] as const;
+export const TRUSTED_PREVIEW_ORIGINS: readonly string[] =
+  import.meta.env && import.meta.env.DEV
+    ? [
+        "https://noamzamir.com",
+        "https://noamzamir.yarden-zamir.com",
+        "http://127.0.0.1:4321",
+        "http://localhost:4321",
+      ]
+    : ["https://noamzamir.com", "https://noamzamir.yarden-zamir.com"];
+
+const PREVIEW_PAGES: ReadonlyArray<{ readonly path: string; readonly label: Label }> = [
+  { path: "/", label: L("Home", "בית") },
+  { path: "/shop/", label: L("Shop", "חנות") },
+  { path: "/projects/", label: L("Projects", "פרויקטים") },
+  { path: "/custom-made/", label: L("Custom Made", "התאמה אישית") },
+  { path: "/special-projects/", label: L("Special Projects", "פרויקטים מיוחדים") },
+  { path: "/about/", label: L("About", "אודות") },
+  { path: "/my-home/", label: L("My Home", "הבית על הואדי") },
+  { path: "/faq/", label: L("FAQ", "שאלות ותשובות") },
+];
+
+export function localizedSections(lang: Lang): SectionSchema[] {
+  return sections.map((s) => (s.page ? { ...s, page: localePath(s.page, lang) } : s));
+}
+
+export function localizedPreviewPages(lang: Lang): ReadonlyArray<{ readonly path: string; readonly label: Label }> {
+  return PREVIEW_PAGES.map((p) => ({ path: localePath(p.path, lang), label: p.label }));
+}
 
 export function isPreviewMode(): boolean {
-  if (import.meta.env.PUBLIC_CMS_PREVIEW === "1") return true;
+  if (import.meta.env?.PUBLIC_CMS_PREVIEW === "1") return true;
   if (typeof location !== "undefined" && (/^pr-\d+-/.test(location.hostname) || /-pr-\d+\./.test(location.hostname))) {
     return true;
   }
@@ -575,10 +588,10 @@ export function cmsBaseConfig(lang: Lang, siteName?: string) {
   return {
     ...(siteName ? { siteName } : {}),
     locale: lang,
-    dir: dir(lang),
     locales: [...langs],
     defaults,
-    sections,
+    sections: localizedSections(lang),
+    previewPages: localizedPreviewPages(lang),
     collections,
     authoritative: true as const,
     storage: { kind: "collection", collection: "cms" } as const,

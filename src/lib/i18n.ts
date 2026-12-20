@@ -1,4 +1,5 @@
-import type { Lang, NavItem, Section } from "./types";
+import { localize, sanitizeUrl } from "kitshn-cms/hydrate";
+import type { Lang, NavItem, Photo, Product, Section } from "./types";
 
 /** Hebrew is the default language: it lives at `/`, English at `/en/`. */
 export const defaultLang: Lang = "he";
@@ -92,16 +93,18 @@ export function isNavItemActive(href: string, pathname: string, section?: Sectio
 /** Derives a `tel:` link from `phoneDisplay` whenever `phoneHref` is missing or points to a different number. */
 export function derivePhoneHref(phoneDisplay?: string, phoneHref?: string): string {
   const display = (phoneDisplay ?? "").trim();
-  const explicit = (phoneHref ?? "").trim();
+  const explicit = sanitizeUrl(phoneHref, { allowMailTel: true }) ?? "";
   const displayDigits = display.replace(/\D/g, "");
   const explicitDigits = explicit.replace(/^tel:/i, "").replace(/\D/g, "");
   if (explicit && /^tel:/i.test(explicit) && (!displayDigits || explicitDigits === displayDigits)) {
     return explicit;
   }
   if (displayDigits) {
-    return display.startsWith("+") || displayDigits.startsWith("972")
-      ? `tel:+${displayDigits}`
-      : `tel:${displayDigits}`;
+    const derived =
+      display.startsWith("+") || displayDigits.startsWith("972")
+        ? `tel:+${displayDigits}`
+        : `tel:${displayDigits}`;
+    return sanitizeUrl(derived, { allowMailTel: true }) ?? "";
   }
   return explicit;
 }
@@ -109,25 +112,40 @@ export function derivePhoneHref(phoneDisplay?: string, phoneHref?: string): stri
 /** Derives a `mailto:` link from `email` whenever `emailHref` is missing or points to a different address. */
 export function deriveEmailHref(email?: string, emailHref?: string): string {
   const addr = (email ?? "").trim();
-  const explicit = (emailHref ?? "").trim();
+  const explicit = sanitizeUrl(emailHref, { allowMailTel: true }) ?? "";
   if (explicit && /^mailto:/i.test(explicit)) {
     const explicitAddr = explicit.slice(7).split("?")[0]?.trim().toLowerCase() ?? "";
     if (!addr || explicitAddr === addr.toLowerCase()) return explicit;
   }
-  if (addr && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) return `mailto:${addr}`;
+  if (addr && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) {
+    return sanitizeUrl(`mailto:${addr}`, { allowMailTel: true }) ?? "";
+  }
   return explicit;
 }
 
-/** Derives a WhatsApp chat URL from `whatsappNumber` whenever `whatsappHref` is missing or points to another number. */
+/** Derives a WhatsApp chat URL from canonical `whatsappNumber` (falling back only to a sanitized http(s) URL). */
 export function deriveWhatsappHref(whatsappNumber?: string, whatsappHref?: string): string {
   const digits = (whatsappNumber ?? "").replace(/\D/g, "");
-  const explicit = (whatsappHref ?? "").trim();
-  if (explicit && /^https?:\/\//i.test(explicit)) {
-    const match = /(?:[?&]phone=|wa\.me\/)(\d+)/i.exec(explicit);
-    if (!digits || !match || match[1] === digits) return explicit;
-  }
-  if (digits) return `https://api.whatsapp.com/send?phone=${digits}`;
-  return explicit;
+  if (digits) return sanitizeUrl(`https://api.whatsapp.com/send?phone=${digits}`, { allowMailTel: true }) ?? "";
+  const explicit = sanitizeUrl(whatsappHref) ?? "";
+  return /^https?:\/\//i.test(explicit) ? explicit : "";
+}
+
+/** True only when a product is on sale, has a strictly higher regular price, and is in stock. */
+export function isProductOnSale(
+  product: Pick<Product, "onSale" | "priceIls" | "regularPriceIls"> & { inStock?: boolean },
+): boolean {
+  return (
+    Boolean(product.onSale) &&
+    Number(product.regularPriceIls) > Number(product.priceIls) &&
+    product.inStock !== false
+  );
+}
+
+/** Resolves a photo alt (plain string or `{ he, en }` record) to the requested language. */
+export function photoAlt(alt: Photo["alt"] | undefined, lang: Lang): string {
+  const v = localize(alt, lang, langs);
+  return typeof v === "string" ? v : "";
 }
 
 export function formatIls(amount: number): string {
@@ -192,6 +210,7 @@ const strings = {
     inStock: "In stock",
     soldOut: "Sold out",
     orderViaWhatsapp: "Order via WhatsApp",
+    inquireCustomOrderWhatsapp: "Inquire for custom order on WhatsApp",
     relatedProducts: "Related products",
     shopPolicies: "Shop policies",
     policies: [
@@ -283,6 +302,7 @@ const strings = {
     inStock: "במלאי",
     soldOut: "אזל מהמלאי",
     orderViaWhatsapp: "הזמנה בוואטסאפ",
+    inquireCustomOrderWhatsapp: "לבירור הזמנה בהתאמה אישית בוואטסאפ",
     relatedProducts: "מוצרים נוספים",
     shopPolicies: "מדיניות החנות",
     policies: [

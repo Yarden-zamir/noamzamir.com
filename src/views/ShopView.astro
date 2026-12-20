@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
 import PageTitle from "../components/PageTitle.astro";
 import ProductCard from "../components/ProductCard.astro";
 import { pages, products, productsByDefault } from "../lib/data";
@@ -39,16 +40,17 @@ const emptyProduct: Product = {
     </div>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <p class="text-[1.05rem]" data-result-count data-template={s.showingAll(0).replace("0", "{n}")}>{s.showingAll(productsByDefault.length)}</p>
-      <label class="flex items-center gap-2">
+      <label class="relative inline-flex items-center">
         <span class="sr-only">{s.sortLabel}</span>
         <select
-          class="field w-auto cursor-pointer py-2 pe-9 text-[0.95rem]"
+          class="field w-auto appearance-none cursor-pointer py-2 ps-3.5 pe-10 text-[0.95rem]"
           data-sort
         >
           <option value="default">{s.sortDefault}</option>
           <option value="price-asc">{s.sortPriceAsc}</option>
           <option value="price-desc">{s.sortPriceDesc}</option>
         </select>
+        <Icon name="chevron-down" size={16} class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted" />
       </label>
     </div>
     <ul
@@ -78,6 +80,9 @@ const emptyProduct: Product = {
   const select = document.querySelector<HTMLSelectElement>("[data-sort]");
   const count = document.querySelector<HTMLElement>("[data-result-count]");
   if (grid && select) {
+    const syncCount = (n: number) => {
+      if (count?.dataset.template) count.textContent = count.dataset.template.replace("{n}", String(n));
+    };
     const apply = () => {
       const current = [...grid.children] as HTMLElement[];
       const key = (li: HTMLElement, name: "price" | "index") =>
@@ -99,9 +104,11 @@ const emptyProduct: Product = {
     // Published shop edits update cards in place (matched by `data-item-key`) or rebuild the list: always preserve the active sort and count.
     grid.addEventListener("products:rendered", (event) => {
       const n = (event as CustomEvent<{ count: number }>).detail.count;
-      if (count?.dataset.template) count.textContent = count.dataset.template.replace("{n}", String(n));
+      syncCount(n);
       apply();
     });
+    // Immediately sync count in case synchronous sessionStorage hydration painted the grid before this script ran.
+    syncCount(grid.children.length);
     const initial = new URLSearchParams(location.search).get("orderby");
     if (initial && [...select.options].some((o) => o.value === initial)) {
       select.value = initial;

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { rewriteUploadUrls } from "kitshn-cms/drafts";
 import { fetchLiveCmsContent } from "kitshn-cms/fetch";
-import { mergeStore, type CmsStore } from "kitshn-cms/hydrate";
+import { mergeStore, sanitizeUrl, type CmsStore } from "kitshn-cms/hydrate";
 import { defaults, sections } from "./cmsConfig";
 import { defaultNav, deriveEmailHref, derivePhoneHref, deriveWhatsappHref, t } from "./i18n";
 import type { Category, Gallery, Lang, Pages, Product, ShopCopy, Site } from "./types";
@@ -113,14 +113,27 @@ export const site: Site = {
     phoneHref: derivePhoneHref(rawContact.phoneDisplay, rawContact.phoneHref),
     emailHref: deriveEmailHref(rawContact.email, rawContact.emailHref),
     whatsappHref: deriveWhatsappHref(rawContact.whatsappNumber, rawContact.whatsappHref),
+    mapsHref: sanitizeUrl(rawContact.mapsHref, { allowMailTel: true }) ?? "",
     socialLinks: Array.isArray(rawContact.socialLinks)
-      ? rawContact.socialLinks.filter((l) => Boolean(l?.label?.trim() && l?.href?.trim()))
+      ? rawContact.socialLinks
+          .map((l) => ({ label: l?.label?.trim() ?? "", href: sanitizeUrl(l?.href, { allowMailTel: true }) ?? "" }))
+          .filter((l) => Boolean(l.label && l.href))
       : [],
   },
   videos: Array.isArray(rawSite.videos) ? rawSite.videos : [],
   nav: {
-    en: rawSite.nav?.en?.length ? rawSite.nav.en : defaultNav.en,
-    he: rawSite.nav?.he?.length ? rawSite.nav.he : defaultNav.he,
+    en: (() => {
+      const valid = (rawSite.nav?.en ?? [])
+        .map((item) => ({ label: item?.label?.trim() ?? "", href: sanitizeUrl(item?.href, { allowMailTel: true }) ?? "" }))
+        .filter((item) => Boolean(item.label && item.href));
+      return valid.length ? valid : defaultNav.en;
+    })(),
+    he: (() => {
+      const valid = (rawSite.nav?.he ?? [])
+        .map((item) => ({ label: item?.label?.trim() ?? "", href: sanitizeUrl(item?.href, { allowMailTel: true }) ?? "" }))
+        .filter((item) => Boolean(item.label && item.href));
+      return valid.length ? valid : defaultNav.he;
+    })(),
   },
 };
 

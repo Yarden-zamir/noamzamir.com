@@ -26,7 +26,7 @@
 /* kitshn-cms (footer login, owner toolbar, Content Studio, lightbox, slideshow) in the site's colors. */
 :root {
   --cms-accent: #5f0f40;
-  --cms-accent-2: #02c39a;
+  --cms-accent-2: #007a60;
 }
 
 @layer base {

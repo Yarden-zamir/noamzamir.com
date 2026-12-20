@@ -2,7 +2,7 @@
 import Flag from "./Flag.astro";
 import Icon from "./Icon.astro";
 import { site } from "../lib/data";
-import { counterpartPath, defaultNav, isNavItemActive, langs, localePath, t } from "../lib/i18n";
+import { counterpartPath, defaultNav, isNavItemActive, langs, localePath, photoAlt, t } from "../lib/i18n";
 import type { Lang, Section } from "../lib/types";
 
 interface Props {
@@ -49,7 +49,7 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
         src={site.brand.logo.src}
         width={site.brand.logo.width}
         height={site.brand.logo.height}
-        alt={site.brand.logo.alt}
+        alt={photoAlt(site.brand.logo.alt, lang)}
         class="h-12 w-auto sm:h-14"
         fetchpriority="high"
       />
@@ -147,7 +147,7 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
       </button>
       <a
         href={site.contact.whatsappHref}
-        data-cms-href="site:contact.whatsappHref"
+        data-cms-tel="site:contact.whatsappNumber"
         data-contact-whatsapp
         data-header-whatsapp
         target="_blank"
@@ -246,7 +246,7 @@ const navFont = lang === "he" ? "font-body text-[1.05rem]" : "font-heading text-
       </div>
       <a
         href={site.contact.whatsappHref}
-        data-cms-href="site:contact.whatsappHref"
+        data-cms-tel="site:contact.whatsappNumber"
         data-contact-whatsapp
         target="_blank"
         rel="noopener"

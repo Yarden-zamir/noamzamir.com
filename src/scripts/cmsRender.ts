@@ -11,7 +11,7 @@ import {
   youTubeThumbnailUrl,
   type YouTubeFacadesHandle,
 } from "kitshn-cms/widgets";
-import { defaultNav, formatIls, isNavItemActive, localePath } from "../lib/i18n";
+import { defaultNav, formatIls, isNavItemActive, isProductOnSale, localePath, photoAlt } from "../lib/i18n";
 import type { Gallery, HomeCard, Lang, NavItem, Photo, Product, Section, Video } from "../lib/types";
 
 export const pageLang = (): Lang => (document.documentElement.lang === "he" ? "he" : "en");
@@ -138,7 +138,7 @@ const setHidden = (el: Element | null | undefined, hidden: boolean) => el?.toggl
 /** A card photo: the given one, else nothing (a clone must never keep its template's photo). */
 function setCardPhoto(img: HTMLImageElement | null, photo: Photo | undefined): void {
   if (!img) return;
-  const src = typeof photo?.src === "string" ? photo.src.trim() : "";
+  const src = sanitizeUrl(photo?.src) ?? "";
   if (src) {
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
     if (photo?.width) img.setAttribute("width", String(photo.width));
@@ -162,9 +162,11 @@ function setText(el: Element | null | undefined, text: string): void {
 // ---------------------------------------------------------------------------------------------------------------
 // Photos
 
-function setPhoto(img: HTMLImageElement | null, photo: Photo, alt = photo.alt ?? ""): void {
+function setPhoto(img: HTMLImageElement | null, photo: Photo, alt = photoAlt(photo.alt, pageLang())): void {
   if (!img) return;
-  if (img.getAttribute("src") !== photo.src) img.setAttribute("src", photo.src);
+  const src = sanitizeUrl(photo?.src);
+  if (!src) return;
+  if (img.getAttribute("src") !== src) img.setAttribute("src", src);
   img.setAttribute("alt", alt);
   if (photo.width) img.setAttribute("width", String(photo.width));
   else img.removeAttribute("width");
@@ -176,45 +178,53 @@ const ratioOf = (p: Photo) => (p.width && p.height ? p.width / p.height : 4 / 3)
 
 /** Gallery tiles: a link per photo that opens the lightbox, with the justified layout's aspect ratio. */
 function renderPhotos(el: Element, photos: Photo[]): void {
-  const key = JSON.stringify(photos);
+  const lang = pageLang();
+  const key = JSON.stringify([lang, photos]);
   if (renderedKeys.get(el) === key) return;
   if (!cloneTemplate(el)) return;
   const label = el.getAttribute("data-open-label") ?? "";
+  const valid = photos
+    .map((photo) => ({ photo, src: sanitizeUrl(photo?.src) }))
+    .filter((entry): entry is { photo: Photo; src: string } => Boolean(entry.photo && entry.src));
   el.replaceChildren(
-    ...photos
-      .filter((p) => p && typeof p.src === "string" && p.src)
-      .map((photo, i, all) => {
-        const node = cloneTemplate(el)! as HTMLElement;
-        node.setAttribute("href", photo.src);
-        node.setAttribute("data-caption", photo.alt ?? "");
-        node.removeAttribute("data-lightbox-src");
-        if (node.hasAttribute("data-width")) node.setAttribute("data-width", String(photo.width ?? ""));
-        if (node.hasAttribute("data-height")) node.setAttribute("data-height", String(photo.height ?? ""));
-        if (node.style.getPropertyValue("--ar")) node.style.setProperty("--ar", ratioOf(photo).toFixed(4));
-        if (label) node.setAttribute("aria-label", `${label} ${i + 1} / ${all.length}`);
-        const img = node.querySelector("img");
-        setPhoto(img, photo);
-        img?.setAttribute("loading", i < 4 ? "eager" : "lazy");
-        return node;
-      }),
+    ...valid.map(({ photo, src }, i, all) => {
+      const node = cloneTemplate(el)! as HTMLElement;
+      const alt = photoAlt(photo.alt, lang);
+      const safeHref = sanitizeUrl(src, { allowMailTel: true });
+      if (safeHref) node.setAttribute("href", safeHref);
+      else node.removeAttribute("href");
+      node.setAttribute("data-caption", alt);
+      node.removeAttribute("data-lightbox-src");
+      if (node.hasAttribute("data-width")) node.setAttribute("data-width", String(photo.width ?? ""));
+      if (node.hasAttribute("data-height")) node.setAttribute("data-height", String(photo.height ?? ""));
+      if (node.style.getPropertyValue("--ar")) node.style.setProperty("--ar", ratioOf(photo).toFixed(4));
+      if (label) node.setAttribute("aria-label", `${label} ${i + 1} / ${all.length}`);
+      const img = node.querySelector("img");
+      setPhoto(img, { ...photo, src }, alt);
+      img?.setAttribute("loading", i < 4 ? "eager" : "lazy");
+      return node;
+    }),
   );
   renderedKeys.set(el, key);
 }
 
 /** The home hero: one slide per photo, then a fresh slideshow. */
 function renderHero(el: Element, photos: Photo[]): void {
-  const key = JSON.stringify(photos);
+  const lang = pageLang();
+  const key = JSON.stringify([lang, photos]);
   if (renderedKeys.get(el) === key) return;
   if (!cloneTemplate(el)) return;
-  const slides = photos.filter((p) => p && p.src);
+  const slides = photos
+    .map((photo) => ({ photo, src: sanitizeUrl(photo?.src) }))
+    .filter((entry): entry is { photo: Photo; src: string } => Boolean(entry.photo && entry.src));
   if (!slides.length) return;
   el.replaceChildren(
-    ...slides.map((photo, i) => {
+    ...slides.map(({ photo, src }, i) => {
       const node = cloneTemplate(el)!;
       node.classList.toggle("is-active", i === 0);
       node.setAttribute("aria-label", `${i + 1} / ${slides.length}`);
       const img = node.querySelector("img");
-      setPhoto(img, photo);
+      setPhoto(img, { ...photo, src }, photoAlt(photo.alt, lang));
       img?.setAttribute("loading", i === 0 ? "eager" : "lazy");
       img?.setAttribute("fetchpriority", i === 0 ? "high" : "low");
       return node;
@@ -234,28 +244,33 @@ function renderProductPhotos(el: Element, photos: Photo[]): void {
   const thumbs = el.querySelector("[data-product-thumbs]");
   if (!stage || !cloneTemplate(stage, "[data-slide]")) return;
   const label = el.getAttribute("data-view-label") ?? "";
-  const list = photos.filter((p) => p && p.src);
-  const slides = list.map((photo, i) => {
+  const list = photos
+    .map((photo) => ({ photo, src: sanitizeUrl(photo?.src) }))
+    .filter((entry): entry is { photo: Photo; src: string } => Boolean(entry.photo && entry.src));
+  const slides = list.map(({ photo, src }, i) => {
     const node = cloneTemplate(stage, "[data-slide]")! as HTMLElement;
-    node.setAttribute("href", photo.src);
+    const safeHref = sanitizeUrl(src, { allowMailTel: true });
+    if (safeHref) node.setAttribute("href", safeHref);
+    else node.removeAttribute("href");
     node.setAttribute("data-slide", String(i));
     node.setAttribute("data-caption", name);
     node.setAttribute("aria-label", `${label} ${i + 1} / ${list.length}`);
     node.hidden = i !== 0;
-    setPhoto(node.querySelector("img"), photo, name ? `${name} — ${i + 1}` : "");
+    setPhoto(node.querySelector("img"), { ...photo, src }, name ? `${name} — ${i + 1}` : "");
     return node;
   });
   stage.querySelectorAll("[data-slide]").forEach((n) => n.remove());
   stage.prepend(...slides);
+  setHidden(stage.querySelector("[data-product-empty-photo]"), list.length > 0);
   if (thumbs) {
     const template = cloneTemplate(thumbs);
     if (template) {
       thumbs.replaceChildren(
-        ...list.map((photo, i) => {
+        ...list.map(({ photo, src }, i) => {
           const node = cloneTemplate(thumbs)!;
           node.setAttribute("data-thumb", String(i));
           node.setAttribute("aria-pressed", String(i === 0));
-          setPhoto(node.querySelector("img"), photo, "");
+          setPhoto(node.querySelector("img"), { ...photo, src }, "");
           setText(node.querySelector(".sr-only"), `${label} ${i + 1}`);
           return node;
         }),
@@ -283,23 +298,31 @@ export function renderGallery(el: Element, items: unknown[]): boolean {
 // ---------------------------------------------------------------------------------------------------------------
 // Prices, stock, and products
 
-/** Updates a `[data-price]` block: the current price, and the crossed-out regular price during a sale. */
-export function fillPrice(root: Element, product: Pick<Product, "priceIls" | "regularPriceIls" | "onSale">): void {
-  const block = root.matches("[data-price]") ? root : root.querySelector("[data-price]");
-  if (!block) return;
-  const sale = Boolean(product.onSale) && Number(product.regularPriceIls) > Number(product.priceIls);
-  setText(block.querySelector("[data-price-value]"), formatIls(Number(product.priceIls) || 0));
-  setText(block.querySelector("[data-price-regular-value]"), formatIls(Number(product.regularPriceIls) || 0));
-  setHidden(block.querySelector("[data-price-regular]"), !sale);
-  setHidden(block.querySelector("[data-price-current-label]"), !sale);
+/** Updates a `[data-price]` block and any enclosing `[data-sale-badge]` from the product's sale & stock state. */
+export function fillPrice(
+  root: Element,
+  product: Pick<Product, "priceIls" | "regularPriceIls" | "onSale"> & { inStock?: boolean },
+): void {
+  const block = root.matches("p[data-price]") ? root : root.querySelector("p[data-price]") ?? (root.matches("[data-price]") ? root : root.querySelector("[data-price]"));
+  const sale = isProductOnSale(product);
+  if (block) {
+    setText(block.querySelector("[data-price-value]"), formatIls(Number(product.priceIls) || 0));
+    setText(block.querySelector("[data-price-regular-value]"), formatIls(Number(product.regularPriceIls) || 0));
+    setHidden(block.querySelector("[data-price-regular]"), !sale);
+    setHidden(block.querySelector("[data-price-current-label]"), !sale);
+  }
+  const scope = root.closest("[data-product], [data-product-detail], [data-product-page]") ?? root;
+  for (const badge of scope.querySelectorAll("[data-sale-badge]")) setHidden(badge, !sale);
 }
 
-/** Updates sold-out badges, stock status, and Add To Cart disabled state on a product card or product page. */
+/** Updates sold-out/sale badges, stock status, Add To Cart disabled state, and WhatsApp CTA label. */
 export function syncProductStockUI(root: Element, product: Product): void {
   const lang = pageLang();
   const inStock = product.inStock !== false;
+  const sale = isProductOnSale(product);
   const name = product[lang]?.name ?? product.en?.name ?? product.he?.name ?? "";
   for (const badge of root.querySelectorAll("[data-sold-out-badge]")) setHidden(badge, inStock);
+  for (const badge of root.querySelectorAll("[data-sale-badge]")) setHidden(badge, !sale);
   for (const status of root.querySelectorAll("[data-sold-out-status]")) setHidden(status, inStock);
   for (const status of root.querySelectorAll("[data-in-stock-status]")) setHidden(status, !inStock);
   const add = root.querySelector<HTMLButtonElement>("[data-add-to-cart]");
@@ -315,6 +338,39 @@ export function syncProductStockUI(root: Element, product: Product): void {
       add.setAttribute("aria-label", name ? `${label}: ${name}` : label);
     }
   }
+  const waLink = root.querySelector<HTMLAnchorElement>("a[data-wa-product-slug]");
+  const waLabelEl = waLink?.querySelector<HTMLElement>("[data-wa-cta-label]");
+  if (waLink && waLabelEl) {
+    const nextLabel = inStock
+      ? (waLink.dataset.waOrderLabel ?? "")
+      : (waLink.dataset.waCustomLabel ?? waLink.dataset.waOrderLabel ?? "");
+    if (nextLabel) setText(waLabelEl, nextLabel);
+  }
+}
+
+/** Hides empty specification rows (and the entire Specifications block when all 4 are empty). */
+export function syncProductSpecsUI(root: Element, product: Product): void {
+  const section = root.querySelector<HTMLElement>("[data-specs-section]");
+  if (!section) return;
+  const specs = product.specs ?? { woodEn: "", woodHe: "", height: "", width: "", length: "" };
+  const values: Record<string, string> = {
+    woodEn: specs.woodEn ?? "",
+    woodHe: specs.woodHe ?? "",
+    height: specs.height ?? "",
+    width: specs.width ?? "",
+    length: specs.length ?? "",
+  };
+  let visibleCount = 0;
+  for (const row of section.querySelectorAll<HTMLElement>("tr[data-spec-row]")) {
+    const key = row.dataset.specRow ?? "";
+    const hasVal = (values[key] ?? "").trim().length > 0;
+    row.hidden = !hasVal;
+    if (hasVal) {
+      row.classList.toggle("bg-surface", visibleCount % 2 === 0);
+      visibleCount++;
+    }
+  }
+  section.hidden = visibleCount === 0;
 }
 
 /** Orders products as the shop lists them: by English name, then by id. */
@@ -326,11 +382,15 @@ function sortProducts<T extends Pick<Product, "en" | "id">>(items: readonly { it
 
 function fillProductCard(node: Element, product: Product, position: number): void {
   const lang = pageLang();
-  const href = localePath(`/product/${product.slug}/`, lang);
+  const href =
+    sanitizeUrl(localePath(`/product/${encodeURIComponent(product.slug)}/`, lang), { allowMailTel: true }) ??
+    localePath("/shop/", lang);
   node.querySelectorAll("a[data-product-link]").forEach((a) => a.setAttribute("href", href));
   const article = node.querySelector("[data-product]");
   article?.setAttribute("data-price", String(product.priceIls ?? 0));
   article?.setAttribute("data-index", String(position));
+  const priceEl = node.querySelector("p[data-price]");
+  if (priceEl && product.slug) priceEl.setAttribute("data-cms-list", `products:items[slug=${product.slug}]`);
   setCardPhoto(node.querySelector("img"), product.images?.[0]);
   fillPrice(node, product);
   syncProductStockUI(node, product);
@@ -453,7 +513,8 @@ const renderers: Record<string, (el: Element, value: any, ctx: HydrateContext) =
       items: shown,
       itemKey: (item) => item.slug,
       fill(node, gallery) {
-        node.querySelector("a")?.setAttribute("href", localePath(`/${gallery.slug}/`, pageLang()));
+        const href = sanitizeUrl(localePath(`/${encodeURIComponent(gallery.slug)}/`, pageLang()), { allowMailTel: true });
+        if (href) node.querySelector("a")?.setAttribute("href", href);
         // A new gallery may have photos but no card photo yet: its first photo stands in.
         setCardPhoto(node.querySelector("img"), gallery.featuredImage?.src ? gallery.featuredImage : gallery.photos?.[0]);
       },
@@ -541,7 +602,7 @@ const renderers: Record<string, (el: Element, value: any, ctx: HydrateContext) =
         node.setAttribute("data-yt-title", title);
         node.setAttribute("aria-label", `${el.getAttribute("data-play-label") ?? ""}: ${title}`);
         const img = node.querySelector("img");
-        const thumb = video.thumbnail || youTubeThumbnailUrl(id);
+        const thumb = sanitizeUrl(video.thumbnail) || youTubeThumbnailUrl(id);
         if (img && img.getAttribute("src") !== thumb) img.setAttribute("src", thumb);
       },
     });

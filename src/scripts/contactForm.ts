@@ -1,4 +1,5 @@
 import { submitCollectionRow } from "kitshn-cms/client";
+import { sanitizeUrl } from "kitshn-cms/hydrate";
 import type { ClientStrings } from "../lib/i18n";
 import { compact } from "./compact";
 import { localize404Chrome } from "./localize404";
@@ -42,11 +43,13 @@ export function initContactForm(): void {
     const email = contact?.email || fallback.email;
     const wa = fallbackBox.querySelector<HTMLAnchorElement>("[data-fallback-whatsapp]");
     const mail = fallbackBox.querySelector<HTMLAnchorElement>("[data-fallback-email]");
-    if (wa) wa.href = whatsappLink(number, text);
-    if (mail)
-      mail.href = `mailto:${email}?subject=${encodeURIComponent(
-        `noamzamir.com — ${data.name}`,
-      )}&body=${encodeURIComponent(text)}`;
+    const waHref = sanitizeUrl(whatsappLink(number, text), { allowMailTel: true });
+    const mailHref = sanitizeUrl(
+      `mailto:${email}?subject=${encodeURIComponent(`noamzamir.com — ${data.name}`)}&body=${encodeURIComponent(text)}`,
+      { allowMailTel: true },
+    );
+    if (wa && waHref) wa.href = waHref;
+    if (mail && mailHref) mail.href = mailHref;
     fallbackBox.hidden = false;
   };
 

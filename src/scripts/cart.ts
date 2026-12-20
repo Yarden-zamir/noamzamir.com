@@ -1,4 +1,5 @@
 import { submitCollectionRow } from "kitshn-cms/client";
+import { sanitizeUrl } from "kitshn-cms/hydrate";
 import { localePath, type ClientStrings } from "../lib/i18n";
 import type { Lang, Product } from "../lib/types";
 import { compact } from "./compact";
@@ -66,8 +67,10 @@ export function updateCartCatalog(products: readonly Product[], lang: Lang): voi
       name: p[lang]?.name || p.en?.name || p.slug,
       priceIls: Number(p.priceIls) || 0,
       inStock: p.inStock !== false,
-      image: p.images?.[0]?.src ?? "",
-      href: localePath(`/product/${p.slug}/`, lang),
+      image: sanitizeUrl(p.images?.[0]?.src) ?? "",
+      href:
+        sanitizeUrl(localePath(`/product/${encodeURIComponent(p.slug)}/`, lang), { allowMailTel: true }) ??
+        localePath("/shop/", lang),
     });
   }
   onCatalogChange?.();
@@ -156,10 +159,12 @@ export function initCart(): void {
         const p = catalog.get(item.slug)!;
         const li = el("li", "flex gap-3 py-4");
         const link = el("a", "shrink-0");
-        link.href = p.href;
-        if (p.image) {
+        const safeHref = sanitizeUrl(p.href, { allowMailTel: true }) ?? localePath("/shop/", strings.lang);
+        const safeImage = sanitizeUrl(p.image);
+        link.href = safeHref;
+        if (safeImage) {
           const img = el("img", "size-20 rounded-lg bg-surface object-cover");
-          img.src = p.image;
+          img.src = safeImage;
           img.alt = "";
           img.width = 80;
           img.height = 80;
@@ -172,7 +177,7 @@ export function initCart(): void {
 
         const body = el("div", "flex min-w-0 flex-1 flex-col");
         const name = el("a", "font-semibold leading-snug text-orange hover:underline", p.name);
-        name.href = p.href;
+        name.href = safeHref;
         const price = el("bdi", "text-sm text-muted", ils(p.priceIls));
 
         const row = el("div", "mt-auto flex items-center justify-between gap-2 pt-2");

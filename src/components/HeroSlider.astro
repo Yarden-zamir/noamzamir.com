@@ -1,6 +1,6 @@
 ---
 import Icon from "./Icon.astro";
-import { t } from "../lib/i18n";
+import { photoAlt, t } from "../lib/i18n";
 import type { Lang, Photo } from "../lib/types";
 
 interface Props {
@@ -36,7 +36,7 @@ const rtl = lang === "he";
             src={slide.src}
             width={slide.width}
             height={slide.height}
-            alt={slide.alt}
+            alt={photoAlt(slide.alt, lang)}
             class="size-full object-cover"
             loading={i === 0 ? "eager" : "lazy"}
             fetchpriority={i === 0 ? "high" : "low"}

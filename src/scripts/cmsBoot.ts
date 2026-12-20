@@ -1,13 +1,13 @@
 // The one client entry every public page loads: shared widgets, published content edits, drafts, PR preview bridge,
 // and the owner's editor. Anonymous visitors get the footer's quiet "Owner Login" button; Members with `control` get
 // the toolbar.
-import { applyCmsToDom, hydrateCms, type CmsStore, type OnHydrateContext } from "kitshn-cms/hydrate";
+import { applyCmsToDom, hydrateCms, sanitizeUrl, type CmsStore, type OnHydrateContext } from "kitshn-cms/hydrate";
 import { initLightbox } from "kitshn-cms/widgets";
 import { cmsBaseConfig } from "../lib/cmsConfig";
 import { deriveEmailHref, derivePhoneHref, deriveWhatsappHref, formatIls, localePath, t } from "../lib/i18n";
 import type { Gallery, Lang, Product, Site } from "../lib/types";
 import { updateCartCatalog } from "./cart";
-import { pageLang, renderGallery, renderers, startWidgets, syncProductStockUI } from "./cmsRender";
+import { pageLang, renderGallery, renderers, startWidgets, syncProductSpecsUI, syncProductStockUI } from "./cmsRender";
 import { localize404Chrome } from "./localize404";
 import { mountNewItemPage } from "./newItemPage";
 
@@ -26,27 +26,19 @@ function currentBrand(store: CmsStore): string {
   );
 }
 
-/** Auto-derives phone, email and WhatsApp chat links when edited cleanly without updating separate href fields. */
+/** Auto-derives phone, email and WhatsApp chat links with sanitized hrefs only. */
 function syncContactLinks(contact: Site["contact"] | undefined): void {
   if (!contact) return;
-  const phoneHref = derivePhoneHref(contact.phoneDisplay, contact.phoneHref);
-  if (phoneHref) {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-contact-phone]")) {
-      a.setAttribute("href", phoneHref);
+  const applySafe = (selector: string, rawHref: string) => {
+    const safeHref = sanitizeUrl(rawHref, { allowMailTel: true });
+    for (const a of document.querySelectorAll<HTMLAnchorElement>(selector)) {
+      if (safeHref) a.setAttribute("href", safeHref);
+      else if (!sanitizeUrl(a.getAttribute("href"), { allowMailTel: true })) a.removeAttribute("href");
     }
-  }
-  const emailHref = deriveEmailHref(contact.email, contact.emailHref);
-  if (emailHref) {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-contact-email]")) {
-      a.setAttribute("href", emailHref);
-    }
-  }
-  const whatsappHref = deriveWhatsappHref(contact.whatsappNumber, contact.whatsappHref);
-  if (whatsappHref) {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-contact-whatsapp]")) {
-      a.setAttribute("href", whatsappHref);
-    }
-  }
+  };
+  applySafe("a[data-contact-phone]", derivePhoneHref(contact.phoneDisplay, contact.phoneHref));
+  applySafe("a[data-contact-email]", deriveEmailHref(contact.email, contact.emailHref));
+  applySafe("a[data-contact-whatsapp]", deriveWhatsappHref(contact.whatsappNumber, contact.whatsappHref));
 }
 
 /** Rebuilds product WhatsApp texts from live products, then syncs every `a[data-wa-text]` with the WhatsApp number. */
@@ -71,11 +63,14 @@ function updateWhatsAppLinks(store: CmsStore): void {
     const existingNum = /wa\.me\/(\d+)/i.exec(a.getAttribute("href") ?? "")?.[1] ?? "";
     const target = number || existingNum;
     if (!target) continue;
-    a.href = `https://wa.me/${target}?text=${encodeURIComponent(a.dataset.waText ?? "")}`;
+    const safeHref = sanitizeUrl(`https://wa.me/${target}?text=${encodeURIComponent(a.dataset.waText ?? "")}`, {
+      allowMailTel: true,
+    });
+    if (safeHref) a.setAttribute("href", safeHref);
   }
 }
 
-/** Keeps ProductView / mounted 404 product page stock UI, gallery `data-name`, lightbox captions, and title synced. */
+/** Keeps ProductView / mounted 404 product page stock UI, specs, gallery `data-name`, lightbox captions, and title synced. */
 function syncProductPage(store: CmsStore): void {
   const page = document.querySelector<HTMLElement>("[data-product-page]");
   const slug = page?.dataset.productPage;
@@ -84,7 +79,9 @@ function syncProductPage(store: CmsStore): void {
   const product = products.find((p) => p?.slug === slug);
   if (!product) return;
 
-  syncProductStockUI(page, product);
+  const detail = page.querySelector<HTMLElement>("[data-product-detail]") ?? page;
+  syncProductStockUI(detail, product);
+  syncProductSpecsUI(detail, product);
 
   const name = product[lang]?.name || product.en?.name || product.he?.name || product.slug;
   const gallery = page.querySelector<HTMLElement>("[data-product-gallery]");
@@ -119,7 +116,10 @@ function syncDocumentTitle(store: CmsStore): void {
     const gallery = galleries.find((g) => g?.slug === slug);
     const title = gallery?.[lang]?.title || gallery?.en?.title || gallery?.he?.title;
     const b = brand || currentBrand(store);
-    if (title) document.title = b ? `${title} | ${b}` : title;
+    if (title) {
+      document.title = b ? `${title} | ${b}` : title;
+      galleryPage?.querySelector("[data-cms-gallery]")?.setAttribute("aria-label", title);
+    }
   }
 }
 

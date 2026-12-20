@@ -4,7 +4,7 @@ export interface Photo {
   src: string;
   width: number;
   height: number;
-  alt: string;
+  alt: string | Partial<Record<Lang, string>>;
 }
 
 export interface TextBlock {

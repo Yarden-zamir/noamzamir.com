@@ -2,9 +2,34 @@
 // Content Studio (or in a `?draft=` / PR preview) exists only in live/draft content until the next build, so its
 // address serves the 404 page; this turns that page into the new item's page.
 import type { CmsStore } from "kitshn-cms/hydrate";
-import type { Gallery, Lang, Product } from "../lib/types";
+import { isNavItemActive } from "../lib/i18n";
+import type { Gallery, Lang, Product, Section } from "../lib/types";
 
 const BRAND = { en: "Noam Zamir", he: "נועם זמיר" } as const;
+
+function syncMountedNavSection(section: Section): void {
+  document.body.dataset.section = section;
+  const syncList = (selector: string, desktop: boolean) => {
+    const ul = document.querySelector<HTMLElement>(selector);
+    if (!ul) return;
+    ul.setAttribute("data-section", section);
+    for (const a of ul.querySelectorAll<HTMLAnchorElement>("a")) {
+      const href = a.getAttribute("href") ?? "";
+      const active = isNavItemActive(href, location.pathname, section);
+      if (active) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+      if (desktop) {
+        a.classList.toggle("text-orange", active);
+        a.classList.toggle("after:scale-x-100", active);
+      } else {
+        a.classList.toggle("bg-surface", active);
+        a.classList.toggle("text-orange", active);
+      }
+    }
+  };
+  syncList("[data-nav-desktop]", true);
+  syncList("[data-nav-mobile]", false);
+}
 
 function itemTitle(item: Gallery | Product, lang: Lang, fallback: string): string {
   const rec = item as unknown as Record<string, unknown>;
@@ -57,9 +82,15 @@ export function mountNewItemPage(store: CmsStore): HTMLElement | null {
     root.querySelector("[data-wa-product-slug]")?.setAttribute("data-wa-product-slug", slug);
     root.querySelector("[data-current-slug]")?.setAttribute("data-current-slug", slug);
     root.querySelector("[data-product-gallery]")?.setAttribute("data-name", title);
+    syncMountedNavSection("shop");
   } else {
+    const gallery = item as Gallery;
+    const section: Section = gallery.category || "projects";
     root.setAttribute("data-gallery-page", slug);
+    root.querySelector("[data-cms-gallery]")?.setAttribute("aria-label", title);
+    root.querySelector("[data-category]")?.setAttribute("data-category", gallery.category || "");
     root.querySelector("[data-exclude]")?.setAttribute("data-exclude", slug);
+    syncMountedNavSection(section);
   }
 
   notFound.replaceWith(root);

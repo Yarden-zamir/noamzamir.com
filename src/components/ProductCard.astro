@@ -1,6 +1,6 @@
 ---
 import Price from "./Price.astro";
-import { localePath, t } from "../lib/i18n";
+import { isProductOnSale, localePath, t } from "../lib/i18n";
 import type { Lang, Product } from "../lib/types";
 
 interface Props {
@@ -18,7 +18,9 @@ const href = localePath(`/product/${product.slug}/`, lang);
 const image = product.images[0];
 const name = product[lang]?.name ?? product.en?.name ?? "";
 const inStock = product.inStock !== false;
+const sale = isProductOnSale(product);
 const buttonText = inStock ? s.addToCart : s.soldOut;
+const priceCmsRef = product.slug ? `products:items[slug=${product.slug}]` : cmsRef;
 ---
 
 <article
@@ -50,8 +52,8 @@ const buttonText = inStock ? s.addToCart : s.soldOut;
   </span>
   <span
     class="pointer-events-none absolute end-1 top-1 grid size-14 place-items-center rounded-full bg-plum text-[0.95rem] font-semibold text-white shadow-md"
-    data-cms-show={cmsRef && `${cmsRef}.onSale`}
-    hidden={!product.onSale}
+    data-sale-badge
+    hidden={!sale}
   >
     {s.sale}
   </span>
@@ -59,7 +61,7 @@ const buttonText = inStock ? s.addToCart : s.soldOut;
   <h3 class="mt-0.5 font-heading text-[1.05rem] leading-snug font-medium tracking-wide text-orange">
     <a href={href} class="hover:underline" data-product-link data-cms-text={cmsRef && `${cmsRef}.${lang}.name`}>{name}</a>
   </h3>
-  <Price product={product} lang={lang} class="mt-1.5 gap-2 font-bold" />
+  <Price product={product} lang={lang} class="mt-1.5 gap-2 font-bold" cmsRef={priceCmsRef} />
   <button
     type="button"
     class="relative z-10 mt-3 cursor-pointer rounded-md bg-teal px-7 py-2 text-sm font-bold text-white shadow-sm transition hover:-translate-y-px hover:bg-teal-dark hover:shadow-md disabled:cursor-not-allowed disabled:bg-muted/60 disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:bg-muted/60"
