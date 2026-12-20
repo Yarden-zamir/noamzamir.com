@@ -6,7 +6,7 @@ import Videos from "../components/Videos.astro";
 import ContactFooter from "../components/ContactFooter.astro";
 import CartDrawer from "../components/CartDrawer.astro";
 import PrefetchGuard from "../components/PrefetchGuard.astro";
-import { site } from "../lib/data";
+import { pages, site } from "../lib/data";
 import { basePath, counterpartPath, dir, t } from "../lib/i18n";
 import type { Lang, Section } from "../lib/types";
 
@@ -33,7 +33,8 @@ const origin = Astro.site ?? new URL("https://noamzamir.com");
 const canonical = new URL(Astro.url.pathname, origin).href;
 const enUrl = new URL(counterpartPath(Astro.url.pathname, "en"), origin).href;
 const heUrl = new URL(counterpartPath(Astro.url.pathname, "he"), origin).href;
-const ogImage = new URL(image ?? "/images/4-cd3813d7be.webp", origin).href;
+const fallbackImage = pages.home.slides[0]?.src || site.brand.logo.src || "/favicon.png";
+const ogImage = new URL(image || fallbackImage, origin).href;
 const isHome = basePath(Astro.url.pathname) === "/";
 const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}…` : description;
 
@@ -101,15 +102,19 @@ const speculationRules = Astro.url.pathname.startsWith("/admin")
             slogan: site.brand.taglineHe,
             url: origin.href,
             image: ogImage,
-            telephone: site.contact.phoneHref.replace("tel:", ""),
+            telephone: site.contact.phoneHref.replace(/^tel:/i, ""),
             email: site.contact.email,
-            address: { "@type": "PostalAddress", addressLocality: "Katzir", addressCountry: "IL" },
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: site.contact.locationEn || site.contact.locationHe,
+              addressCountry: "IL",
+            },
           })}
         />
       )
     }
   </head>
-  <body class="flex min-h-dvh flex-col">
+  <body class="flex min-h-dvh flex-col" data-section={section}>
     <a
       href="#main"
       class="fixed start-3 top-3 z-[60] -translate-y-20 rounded-full bg-plum px-5 py-2.5 font-semibold text-white shadow-lg transition focus:translate-y-0"

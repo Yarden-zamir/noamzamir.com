@@ -39,8 +39,7 @@ function usage() {
 
 Environment:
   CMS_ORIGIN        Live site origin (default: ${DEFAULT_ORIGIN})
-  KITSHN_CARD_ID    Target kitshn card ID (default: ${DEFAULT_CARD_ID})
-  CMS_SUBMIT_TOKEN  Optional bearer token for POST /_kitshn/in/submit (otherwise uses \`kitshn op site.rows_mutate\`)`);
+  KITSHN_CARD_ID    Target kitshn card ID (default: ${DEFAULT_CARD_ID})`);
 }
 
 function fail(message, code = 1) {
@@ -559,32 +558,12 @@ async function cmdSubmit(flags) {
     sections: { [section]: value },
   };
 
-  const token = process.env.CMS_SUBMIT_TOKEN?.trim();
-  if (token) {
-    const url = `${siteOrigin}/_kitshn/in/submit`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      fail(`POST ${url} failed with HTTP ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`);
-    }
-    console.log(`Submitted section "${section}" for draft "${draftId}" via inbound webhook.`);
-  } else {
-    try {
-      callRowsMutate({ cardId, collection: SUBMISSIONS_COLLECTION, action: "create", data: payload }, intent);
-    } catch (error) {
-      fail(error instanceof Error ? error.message : String(error));
-    }
-    console.log(`Submitted section "${section}" for draft "${draftId}" to ${SUBMISSIONS_COLLECTION}.`);
+  try {
+    callRowsMutate({ cardId, collection: SUBMISSIONS_COLLECTION, action: "create", data: payload }, intent);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
   }
+  console.log(`Submitted section "${section}" for draft "${draftId}" to ${SUBMISSIONS_COLLECTION}.`);
   console.log(`Review and apply in Studio: ${siteOrigin}/admin/#drafts`);
 }
 

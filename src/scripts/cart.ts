@@ -2,6 +2,7 @@ import { submitCollectionRow } from "kitshn-cms/client";
 import { localePath, type ClientStrings } from "../lib/i18n";
 import type { Lang, Product } from "../lib/types";
 import { compact } from "./compact";
+import { localize404Chrome } from "./localize404";
 
 /** One line of an order's `itemsJson`, as the owner inbox lists it. */
 interface OrderItem {
@@ -15,6 +16,7 @@ interface CatalogItem {
   slug: string;
   name: string;
   priceIls: number;
+  inStock: boolean;
   image: string;
   href: string;
 }
@@ -63,6 +65,7 @@ export function updateCartCatalog(products: readonly Product[], lang: Lang): voi
       slug: p.slug,
       name: p[lang]?.name || p.en?.name || p.slug,
       priceIls: Number(p.priceIls) || 0,
+      inStock: p.inStock !== false,
       image: p.images?.[0]?.src ?? "",
       href: localePath(`/product/${p.slug}/`, lang),
     });
@@ -77,12 +80,15 @@ const save = (next: CartLine[]) => {
   write(memory);
 };
 
-export function addToCart(slug: string, qty = 1): void {
+export function addToCart(slug: string, qty = 1): boolean {
+  const item = catalog.get(slug);
+  if (!item || !item.inStock) return false;
   const current = lines();
   const line = current.find((l) => l.slug === slug);
   if (line) line.qty = Math.min(line.qty + qty, MAX_QTY);
   else current.push({ slug, qty });
   save(current);
+  return true;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?: string): HTMLElementTagNameMap[K] {
@@ -93,11 +99,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?
 }
 
 export function initCart(): void {
+  localize404Chrome();
   const dialog = document.querySelector<HTMLDialogElement>("#cart-drawer");
   if (!dialog) return;
   const strings = JSON.parse(dialog.dataset.strings ?? "{}") as ClientStrings;
   if (!catalog.size) {
-    for (const p of JSON.parse(dialog.querySelector("[data-catalog]")?.textContent ?? "[]") as CatalogItem[]) catalog.set(p.slug, p);
+    for (const p of JSON.parse(dialog.querySelector("[data-catalog]")?.textContent ?? "[]") as CatalogItem[]) {
+      catalog.set(p.slug, { ...p, inStock: p.inStock !== false });
+    }
   }
   const list = dialog.querySelector<HTMLUListElement>("[data-cart-items]")!;
   const empty = dialog.querySelector<HTMLElement>("[data-cart-empty]")!;
@@ -116,7 +125,7 @@ export function initCart(): void {
   const items = (): OrderItem[] =>
     lines().flatMap((l) => {
       const p = catalog.get(l.slug);
-      return p ? [{ slug: p.slug, name: p.name, qty: l.qty, priceIls: p.priceIls }] : [];
+      return p && p.inStock ? [{ slug: p.slug, name: p.name, qty: l.qty, priceIls: p.priceIls }] : [];
     });
   const total = (list: OrderItem[]) => list.reduce((sum, i) => sum + i.qty * i.priceIls, 0);
 
@@ -130,7 +139,10 @@ export function initCart(): void {
   };
 
   const updateBadges = () => {
-    const count = lines().reduce((n, l) => n + (catalog.has(l.slug) ? l.qty : 0), 0);
+    const count = lines().reduce((n, l) => {
+      const p = catalog.get(l.slug);
+      return n + (p && p.inStock ? l.qty : 0);
+    }, 0);
     for (const badge of document.querySelectorAll<HTMLElement>("[data-cart-count]")) {
       badge.textContent = String(count);
       badge.hidden = count === 0;
@@ -145,12 +157,18 @@ export function initCart(): void {
         const li = el("li", "flex gap-3 py-4");
         const link = el("a", "shrink-0");
         link.href = p.href;
-        const img = el("img", "size-20 rounded-lg bg-surface object-cover");
-        img.src = p.image;
-        img.alt = "";
-        img.width = 80;
-        img.height = 80;
-        link.append(img);
+        if (p.image) {
+          const img = el("img", "size-20 rounded-lg bg-surface object-cover");
+          img.src = p.image;
+          img.alt = "";
+          img.width = 80;
+          img.height = 80;
+          link.append(img);
+        } else {
+          const placeholder = el("div", "size-20 rounded-lg bg-surface");
+          placeholder.setAttribute("aria-hidden", "true");
+          link.append(placeholder);
+        }
 
         const body = el("div", "flex min-w-0 flex-1 flex-col");
         const name = el("a", "font-semibold leading-snug text-orange hover:underline", p.name);
@@ -194,6 +212,7 @@ export function initCart(): void {
   };
 
   const change = (slug: string, delta: number) => {
+    if (delta > 0 && !catalog.get(slug)?.inStock) return;
     const current = lines();
     const line = current.find((l) => l.slug === slug);
     if (!line) return;
@@ -215,13 +234,15 @@ export function initCart(): void {
     }
     const add = target?.closest<HTMLButtonElement>("[data-add-to-cart]");
     if (add) {
+      if (add.disabled) return;
       const slug = add.dataset.addToCart ?? "";
-      if (!catalog.has(slug)) return;
-      addToCart(slug);
+      if (!addToCart(slug)) return;
       done.hidden = true;
       const label = add.dataset.label ?? add.textContent ?? "";
       add.textContent = strings.added;
-      window.setTimeout(() => (add.textContent = label), 1600);
+      window.setTimeout(() => {
+        if (!add.disabled) add.textContent = label;
+      }, 1600);
       open();
     }
   });

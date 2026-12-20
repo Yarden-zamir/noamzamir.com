@@ -32,7 +32,7 @@ const ref = `pages:${categoryKey(category)}.${lang}`;
     <ul class="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3" data-cms-list="galleries:items" data-cms-renderer="galleryCards" data-category={category}>
       {
         items.map((item, i) => (
-          <li class="flex">
+          <li class="flex" data-item-key={item.slug}>
             <PortfolioCard
               href={localePath(`/${item.slug}/`, lang)}
               title={item[lang].title}
@@ -45,5 +45,10 @@ const ref = `pages:${categoryKey(category)}.${lang}`;
         ))
       }
     </ul>
+    <template data-tpl>
+      <li class="flex">
+        <PortfolioCard href="/" title="" lang={lang} cmsRef="galleries:items[0]" />
+      </li>
+    </template>
   </div>
 </BaseLayout>

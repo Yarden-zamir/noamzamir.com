@@ -13,21 +13,9 @@ const s = t(lang);
 const c = site.contact;
 const year = new Date().getFullYear();
 const he = lang === "he";
-// Each link follows the published "site" section: `text` and `href` are kitshn-cms references.
-const links = [
-  { icon: "phone" as const, label: c.phoneDisplay, href: c.phoneHref, external: false, ltr: true, text: "site:contact.phoneDisplay", ref: "site:contact.phoneHref" },
-  { icon: "whatsapp" as const, label: s.whatsapp, href: c.whatsappHref, external: true, ltr: false, text: undefined, ref: "site:contact.whatsappHref" },
-  { icon: "mail" as const, label: c.email, href: c.emailHref, external: false, ltr: true, text: "site:contact.email", ref: "site:contact.emailHref" },
-  {
-    icon: "pin" as const,
-    label: he ? c.locationHe : c.locationEn,
-    href: c.mapsHref,
-    external: true,
-    ltr: false,
-    text: he ? "site:contact.locationHe" : "site:contact.locationEn",
-    ref: "site:contact.mapsHref",
-  },
-];
+const contactTitle = c.contactTitle?.[lang] || s.contactMe;
+const footerNote = site.brand.footerNote?.[lang] || s.footerNote;
+const socialLinks = c.socialLinks ?? [];
 const fallback = {
   whatsappNumber: c.whatsappNumber,
   email: c.email,
@@ -36,26 +24,101 @@ const fallback = {
 
 <footer id="contact" class="scroll-mt-20 bg-plum text-white" aria-labelledby="contact-title">
   <div class="container-page pt-12 pb-6 sm:pt-14">
-    <h2 id="contact-title" class="text-center text-[2.1rem] font-bold sm:text-[2.6rem]">{s.contactMe}</h2>
+    <h2
+      id="contact-title"
+      class="text-center text-[2.1rem] font-bold sm:text-[2.6rem]"
+      data-cms-text={`site:contact.contactTitle.${lang}`}
+    >
+      {contactTitle}
+    </h2>
 
     <ul class="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[1.1rem] sm:text-[1.2rem]">
+      <li>
+        <a
+          href={c.phoneHref}
+          data-cms-tel="site:contact.phoneDisplay"
+          data-contact-phone
+          class="inline-flex items-center gap-2 rounded-md px-1 text-white/95 decoration-teal decoration-2 underline-offset-4 transition hover:text-white hover:underline"
+        >
+          <Icon name="phone" size={20} class="shrink-0" />
+          <span dir="ltr" data-cms-text="site:contact.phoneDisplay">{c.phoneDisplay}</span>
+        </a>
+      </li>
+      <li>
+        <a
+          href={c.whatsappHref}
+          target="_blank"
+          rel="noopener"
+          data-cms-href="site:contact.whatsappHref"
+          data-contact-whatsapp
+          class="inline-flex items-center gap-2 rounded-md px-1 text-white/95 decoration-teal decoration-2 underline-offset-4 transition hover:text-white hover:underline"
+        >
+          <Icon name="whatsapp" size={20} class="shrink-0" />
+          <span data-contact-whatsapp-label>{s.whatsapp}</span>
+        </a>
+      </li>
+      <li>
+        <a
+          href={c.emailHref}
+          data-cms-mailto="site:contact.email"
+          data-contact-email
+          class="inline-flex items-center gap-2 rounded-md px-1 text-white/95 decoration-teal decoration-2 underline-offset-4 transition hover:text-white hover:underline"
+        >
+          <Icon name="mail" size={20} class="shrink-0" />
+          <span dir="ltr" data-cms-text="site:contact.email">{c.email}</span>
+        </a>
+      </li>
+      <li>
+        <a
+          href={c.mapsHref}
+          target="_blank"
+          rel="noopener"
+          data-cms-href="site:contact.mapsHref"
+          class="inline-flex items-center gap-2 rounded-md px-1 text-white/95 decoration-teal decoration-2 underline-offset-4 transition hover:text-white hover:underline"
+        >
+          <Icon name="pin" size={20} class="shrink-0" />
+          <span data-cms-text={he ? "site:contact.locationHe" : "site:contact.locationEn"}>
+            {he ? c.locationHe : c.locationEn}
+          </span>
+        </a>
+      </li>
+    </ul>
+
+    <ul
+      class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[0.98rem]"
+      data-cms-list="site:contact.socialLinks"
+      data-cms-renderer="socialLinks"
+      hidden={socialLinks.length === 0}
+    >
       {
-        links.map((link) => (
+        socialLinks.map((item, i) => (
           <li>
             <a
-              href={link.href}
-              target={link.external ? "_blank" : undefined}
-              rel={link.external ? "noopener" : undefined}
-              data-cms-href={link.ref}
-              class="inline-flex items-center gap-2 rounded-md px-1 text-white/95 decoration-teal decoration-2 underline-offset-4 transition hover:text-white hover:underline"
+              href={item.href}
+              target="_blank"
+              rel="noopener"
+              data-cms-text={`site:contact.socialLinks[${i}].label`}
+              data-cms-href={`site:contact.socialLinks[${i}].href`}
+              class="inline-flex items-center rounded-full border border-white/25 px-3.5 py-1 text-white/90 transition hover:border-teal hover:bg-white/10 hover:text-white"
             >
-              <Icon name={link.icon} size={20} class="shrink-0" />
-              <span dir={link.ltr ? "ltr" : undefined} data-cms-text={link.text}>{link.label}</span>
+              {item.label}
             </a>
           </li>
         ))
       }
     </ul>
+    <template data-tpl>
+      <li>
+        <a
+          href="https://"
+          target="_blank"
+          rel="noopener"
+          data-cms-text="site:contact.socialLinks[0].label"
+          data-cms-href="site:contact.socialLinks[0].href"
+          class="inline-flex items-center rounded-full border border-white/25 px-3.5 py-1 text-white/90 transition hover:border-teal hover:bg-white/10 hover:text-white"
+        ></a>
+      </li>
+    </template>
 
     <form
       id="contact-form"
@@ -92,11 +155,11 @@ const fallback = {
       <div class="mt-2 flex flex-wrap items-center justify-center gap-3" data-form-fallback hidden>
         <a class="btn btn-whatsapp" target="_blank" rel="noopener" data-fallback-whatsapp>
           <Icon name="whatsapp" size={18} />
-          {s.viaWhatsapp}
+          <span data-fallback-whatsapp-label>{s.viaWhatsapp}</span>
         </a>
         <a class="btn border border-white/40 text-white hover:bg-white/10" data-fallback-email>
           <Icon name="mail" size={18} />
-          {s.viaEmail}
+          <span data-fallback-email-label>{s.viaEmail}</span>
         </a>
       </div>
     </form>
@@ -105,9 +168,9 @@ const fallback = {
     <p class="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-white/75">
       <span>© {year} <span data-cms-text={he ? "site:brand.nameHe" : "site:brand.nameEn"}>{he ? site.brand.nameHe : site.brand.nameEn}</span></span>
       <span aria-hidden="true">·</span>
-      <span>{s.footerNote}</span>
+      <span data-cms-text={`site:brand.footerNote.${lang}`}>{footerNote}</span>
       <span aria-hidden="true">·</span>
-      <span>{s.hostedOn} <a href="https://kitshn.com" class="underline-offset-4 hover:text-white hover:underline" target="_blank" rel="noopener" dir="ltr">kitshn</a></span>
+      <span><span data-hosted-on>{s.hostedOn}</span> <a href="https://kitshn.com" class="underline-offset-4 hover:text-white hover:underline" target="_blank" rel="noopener" dir="ltr">kitshn</a></span>
       <!-- kitshn-cms fills this with "Owner Login" for visitors, or "Edit Site" for the owner. -->
       <span class="footer-auth inline-flex empty:hidden" data-cms-auth-slot></span>
     </p>

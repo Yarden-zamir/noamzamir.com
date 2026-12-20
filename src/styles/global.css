@@ -133,6 +133,12 @@
     cursor: progress;
     transform: none;
   }
+  .btn[data-sold-out]:disabled {
+    cursor: not-allowed;
+    background: var(--color-muted);
+    color: #fff;
+    box-shadow: none;
+  }
   .btn-plum {
     background: var(--color-plum);
     color: #fff;

@@ -21,7 +21,7 @@ const ref = `galleries:items[slug=${gallery.slug}]`;
 ---
 
 <BaseLayout lang={lang} title={copy.title} description={description} section={gallery.category} image={gallery.featuredImage.src}>
-  <div class="container-page">
+  <div class="container-page" data-gallery-page={gallery.slug}>
     <PageTitle title={copy.title} tone="orange" cmsRef={`${ref}.${lang}.title`} />
     <div class="prose-copy max-w-none text-[1.1rem] leading-[1.9]" data-cms-paragraphs={`${ref}.${lang}.paragraphs`}>
       {copy.paragraphs.map((p) => <p>{p}</p>)}
@@ -42,7 +42,7 @@ const ref = `galleries:items[slug=${gallery.slug}]`;
     >
       {
         siblings.map((item) => (
-          <li class="flex">
+          <li class="flex" data-item-key={item.slug}>
             <PortfolioCard
               href={localePath(`/${item.slug}/`, lang)}
               title={item[lang].title}
@@ -54,5 +54,10 @@ const ref = `galleries:items[slug=${gallery.slug}]`;
         ))
       }
     </ul>
+    <template data-tpl>
+      <li class="flex">
+        <PortfolioCard href="/" title="" lang={lang} cmsRef="galleries:items[0]" />
+      </li>
+    </template>
   </section>
 </BaseLayout>

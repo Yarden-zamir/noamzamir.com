@@ -54,7 +54,7 @@ Zero-dependency Node 20+ CLI (`npm run cms -- <cmd>`):
 | `list-drafts [--json]` | Lists open public drafts, linked PR previews, and `/?draft=<slug>` links |
 | `pull-cache [out.json]` | Saves live `cms` to `.cms-cache.json` for `CMS_OFFLINE=1` dev/builds |
 | `draft-set ...` | Creates or updates a `cms_drafts` draft via `kitshn op site.rows_mutate` (`ifVersion` checked, immutable `dsec-*` rows) |
-| `submit ...` | Submits a section proposal to `cms_submissions` via `kitshn op site.rows_mutate` (or `CMS_SUBMIT_TOKEN` against `/_kitshn/in/submit`) |
+| `submit ...` | Submits a section proposal to `cms_submissions` via `kitshn op site.rows_mutate` |
 
 ## Visual Identity
 

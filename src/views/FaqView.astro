@@ -46,6 +46,27 @@ const ref = `pages:faq.${lang}`;
           })
         }
       </div>
+      <template data-tpl>
+        <div class="faq-item">
+          <h2 class="font-body text-base">
+            <button
+              type="button"
+              id="faq-q-0"
+              class="flex w-full cursor-pointer items-center gap-3 bg-teal px-4 py-2.5 text-start text-[1.05rem] font-bold text-white transition-colors hover:bg-teal-dark"
+              aria-expanded="false"
+              aria-controls="faq-a-0"
+            >
+              <span class="faq-icon relative size-3.5 shrink-0" aria-hidden="true" />
+              <span data-cms-text={`${ref}.items[0].q`}></span>
+            </button>
+          </h2>
+          <div id="faq-a-0" role="region" aria-labelledby="faq-q-0" class="faq-panel">
+            <div class="overflow-hidden">
+              <p class="px-4 pt-5 pb-7 text-[1.02rem] leading-[1.85] whitespace-pre-line" data-cms-text={`${ref}.items[0].a`}></p>
+            </div>
+          </div>
+        </div>
+      </template>
     </div>
   </div>
 </BaseLayout>
@@ -88,15 +109,25 @@ const ref = `pages:faq.${lang}`;
 </style>
 
 <script>
-  // Delegated, so questions the owner adds or reorders open too.
-  for (const accordion of document.querySelectorAll<HTMLElement>("[data-accordion]")) {
-    accordion.addEventListener("click", (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>("button[aria-controls]");
-      if (!button || document.documentElement.dataset.cmsEditing === "true") return;
+  // Delegated in capture phase so the expand icon/bar still opens answers during CMS inline editing
+  // (while clicking the question text span passes through to the inline text editor).
+  document.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target as Element | null;
+      const button = target?.closest<HTMLButtonElement>("[data-accordion] button[aria-controls]");
+      if (!button) return;
+      const editing = document.documentElement.dataset.cmsEditing === "true";
+      if (editing && target?.closest("[data-cms-text]")) return;
+      if (editing) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
       const item = button.closest(".faq-item");
       const open = button.getAttribute("aria-expanded") !== "true";
       button.setAttribute("aria-expanded", String(open));
       item?.classList.toggle("is-open", open);
-    });
-  }
+    },
+    true,
+  );
 </script>

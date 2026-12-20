@@ -1,14 +1,16 @@
 import { submitCollectionRow } from "kitshn-cms/client";
 import type { ClientStrings } from "../lib/i18n";
 import { compact } from "./compact";
+import { localize404Chrome } from "./localize404";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function whatsappLink(number: string, text: string): string {
+function whatsappLink(number: string, text: string): string {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
 export function initContactForm(): void {
+  localize404Chrome();
   const form = document.querySelector<HTMLFormElement>("#contact-form");
   if (!form) return;
   const strings = JSON.parse(form.dataset.strings ?? "{}") as ClientStrings;

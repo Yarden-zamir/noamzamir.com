@@ -1,8 +1,9 @@
 ---
+import { parseYouTubeId, youTubeThumbnailUrl } from "kitshn-cms/widgets";
 import Icon from "./Icon.astro";
 import { site } from "../lib/data";
 import { t } from "../lib/i18n";
-import type { Lang } from "../lib/types";
+import type { Lang, Video } from "../lib/types";
 
 interface Props {
   lang: Lang;
@@ -11,10 +12,19 @@ interface Props {
 const { lang } = Astro.props;
 const s = t(lang);
 const titleKey = lang === "he" ? "titleHe" : "titleEn";
+const validVideos = site.videos
+  .map((video, index) => ({ video, index, ytId: parseYouTubeId(video?.id) }))
+  .filter((entry): entry is { video: Video; index: number; ytId: string } => Boolean(entry.ytId));
 ---
 
 <!-- kitshn-cms `initYouTubeFacades` swaps a facade for the youtube-nocookie player on click. -->
-<section class="container-page pt-14 pb-12" aria-label={s.videos}>
+<section
+  class="container-page pt-14 pb-12"
+  aria-label={s.videos}
+  data-videos-section
+  data-hide-when-empty
+  hidden={validVideos.length === 0}
+>
   <div class="mx-auto h-px max-w-3xl bg-orange" aria-hidden="true"></div>
   <div
     class="mx-auto mt-8 grid max-w-3xl gap-5 sm:grid-cols-2"
@@ -23,18 +33,19 @@ const titleKey = lang === "he" ? "titleHe" : "titleEn";
     data-play-label={s.play}
   >
     {
-      site.videos.map((video, i) => {
-        const title = video[titleKey];
+      validVideos.map(({ video, index, ytId }) => {
+        const title = video[titleKey] || video.titleEn || "";
+        const thumb = video.thumbnail || youTubeThumbnailUrl(ytId);
         return (
           <button
             type="button"
             class="yt-facade group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-lg bg-black text-start shadow-[var(--shadow-card)]"
-            data-yt-facade={video.id}
+            data-yt-facade={ytId}
             data-yt-title={title}
             aria-label={`${s.play}: ${title}`}
           >
             <img
-              src={video.thumbnail}
+              src={thumb}
               alt=""
               width="640"
               height="360"
@@ -44,7 +55,7 @@ const titleKey = lang === "he" ? "titleHe" : "titleEn";
             />
             <span
               class="absolute inset-x-0 top-0 bg-gradient-to-b from-black/75 to-transparent px-4 pt-3 pb-8 text-[0.95rem] font-semibold text-white"
-              data-cms-text={`site:videos[${i}].${titleKey}`}
+              data-cms-text={`site:videos[${index}].${titleKey}`}
             >
               {title}
             </span>
@@ -59,5 +70,32 @@ const titleKey = lang === "he" ? "titleHe" : "titleEn";
       })
     }
   </div>
+  <template data-tpl>
+    <button
+      type="button"
+      class="yt-facade group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-lg bg-black text-start shadow-[var(--shadow-card)]"
+      data-yt-facade=""
+      data-yt-title=""
+      aria-label={s.play}
+    >
+      <img
+        alt=""
+        width="640"
+        height="360"
+        loading="lazy"
+        decoding="async"
+        class="absolute inset-0 size-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100"
+      />
+      <span
+        class="absolute inset-x-0 top-0 bg-gradient-to-b from-black/75 to-transparent px-4 pt-3 pb-8 text-[0.95rem] font-semibold text-white"
+        data-cms-text={`site:videos[0].${titleKey}`}
+      ></span>
+      <span
+        class="absolute top-1/2 left-1/2 grid h-12 w-[4.25rem] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl bg-[#ff0000]/90 text-white shadow-lg transition group-hover:scale-110 group-hover:bg-[#ff0000]"
+        data-yt-play
+      >
+        <Icon name="play" size={26} />
+      </span>
+    </button>
+  </template>
 </section>
-

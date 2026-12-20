@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
 import Price from "../components/Price.astro";
 import ProductCard from "../components/ProductCard.astro";
-import { products, relatedProducts, site } from "../lib/data";
+import { pages, products, relatedProducts, site } from "../lib/data";
 import { formatIls, localePath, t } from "../lib/i18n";
 import type { Lang, Product } from "../lib/types";
 
@@ -14,13 +14,17 @@ interface Props {
 
 const { lang, product } = Astro.props;
 const s = t(lang);
+const shop = pages.shop[lang];
 const copy = product[lang];
+const inStock = product.inStock !== false;
+const buttonText = inStock ? s.addToCart : s.soldOut;
 const related = relatedProducts(product);
 const origin = Astro.site ?? new URL("https://noamzamir.com");
 const pageUrl = new URL(localePath(`/product/${product.slug}/`, lang), origin).href;
 const whatsappText = `${s.whatsappProductIntro} ${copy.name} (${formatIls(product.priceIls)})\n${pageUrl}`;
-const whatsappHref = `https://wa.me/${site.contact.whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
+const whatsappHref = `https://wa.me/${site.contact.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`;
 const ref = `products:items[slug=${product.slug}]`;
+const shopRef = `pages:shop.${lang}`;
 const specs = [
   { label: s.wood, value: lang === "he" ? product.specs.woodHe : product.specs.woodEn, key: lang === "he" ? "woodHe" : "woodEn" },
   { label: s.height, value: product.specs.height, key: "height" },
@@ -39,18 +43,34 @@ const jsonLd = {
     "@type": "Offer",
     price: product.priceIls,
     priceCurrency: "ILS",
-    availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     url: pageUrl,
   },
+};
+const emptyProduct: Product = {
+  slug: "",
+  priceIls: 0,
+  regularPriceIls: 0,
+  onSale: false,
+  inStock: true,
+  specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
+  tags: [],
+  images: [],
+  en: { name: "", shipping: "", leadTime: "", description: [] },
+  he: { name: "", shipping: "", leadTime: "", description: [] },
 };
 ---
 
 <BaseLayout lang={lang} title={copy.name} description={description} section="shop" image={product.images[0]?.src}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-  <div class="container-page max-w-[78rem] pt-8">
+  <div class="container-page max-w-[78rem] pt-8" data-product-page={product.slug}>
     <nav aria-label={lang === "he" ? "פירורי לחם" : "Breadcrumb"} class="text-sm text-muted">
       <ol class="flex flex-wrap items-center gap-1.5">
-        <li><a href={localePath("/shop/", lang)} class="font-semibold text-teal-dark hover:underline">{s.shop}</a></li>
+        <li>
+          <a href={localePath("/shop/", lang)} class="font-semibold text-teal-dark hover:underline" data-cms-text={`${shopRef}.title`}>
+            {shop.title}
+          </a>
+        </li>
         <li aria-hidden="true">/</li>
         <li aria-current="page" data-cms-text={`${ref}.${lang}.name`}>{copy.name}</li>
       </ol>
@@ -90,6 +110,13 @@ const jsonLd = {
             ))
           }
           <span
+            class="pointer-events-none absolute start-3 top-3 rounded-full bg-ink/85 px-3.5 py-1.5 text-sm font-bold tracking-wide text-white shadow-md"
+            data-sold-out-badge
+            hidden={inStock}
+          >
+            {s.soldOut}
+          </span>
+          <span
             class="pointer-events-none absolute end-3 top-3 grid size-16 place-items-center rounded-full bg-plum text-lg font-semibold text-white shadow-md"
             data-cms-show={`${ref}.onSale`}
             hidden={!product.onSale}
@@ -97,6 +124,18 @@ const jsonLd = {
             {s.sale}
           </span>
         </div>
+        <template data-tpl>
+          <a
+            href=""
+            data-lightbox-item
+            data-lightbox-group="product"
+            data-caption=""
+            data-slide="0"
+            class="group block aspect-square cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-[var(--shadow-card)]"
+          >
+            <img alt="" loading="lazy" class="size-full object-contain p-4 transition duration-500 group-hover:scale-[1.04]" />
+          </a>
+        </template>
         <div class="mt-4 flex flex-wrap gap-3" role="group" aria-label={s.viewPhoto} data-product-thumbs hidden={product.images.length < 2}>
           {
             product.images.map((image, i) => (
@@ -112,6 +151,17 @@ const jsonLd = {
             ))
           }
         </div>
+        <template data-tpl>
+          <button
+            type="button"
+            data-thumb="0"
+            aria-pressed="false"
+            class="size-20 cursor-pointer overflow-hidden rounded-lg border-2 border-transparent bg-white shadow-sm transition hover:border-teal/60 aria-pressed:border-teal"
+          >
+            <img alt="" loading="lazy" class="size-full object-contain p-1" />
+            <span class="sr-only"></span>
+          </button>
+        </template>
       </div>
 
       <div>
@@ -120,8 +170,16 @@ const jsonLd = {
           {copy.name}
         </h1>
         <Price product={product} lang={lang} class="mt-3 gap-3 text-2xl font-bold" regularClass="text-lg font-normal text-muted/70" cmsRef={ref} />
-        <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-dark" data-cms-show={`${ref}.inStock`} hidden={!product.inStock}>
+        <p
+          class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-dark"
+          data-in-stock-status
+          data-cms-show={`${ref}.inStock`}
+          hidden={!inStock}
+        >
           <Icon name="check" size={16} />{s.inStock}
+        </p>
+        <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-plum" data-sold-out-status hidden={inStock}>
+          {s.soldOut}
         </p>
 
         <div class="mt-6 flex flex-wrap gap-3">
@@ -130,10 +188,22 @@ const jsonLd = {
             class="btn btn-teal rounded-md px-8 py-3 text-base font-bold"
             data-add-to-cart={product.slug}
             data-label={s.addToCart}
+            data-sold-out-label={s.soldOut}
+            data-sold-out={inStock ? undefined : ""}
+            disabled={!inStock}
+            aria-disabled={!inStock ? "true" : undefined}
           >
-            {s.addToCart}
+            {buttonText}
           </button>
-          <a href={whatsappHref} target="_blank" rel="noopener" class="btn btn-whatsapp rounded-md px-6 py-3 text-base" data-wa-text={whatsappText}>
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener"
+            class="btn btn-whatsapp rounded-md px-6 py-3 text-base"
+            data-wa-text={whatsappText}
+            data-wa-product-slug={product.slug}
+            data-wa-intro={s.whatsappProductIntro}
+          >
             <Icon name="whatsapp" size={20} />
             {s.orderViaWhatsapp}
           </a>
@@ -172,10 +242,22 @@ const jsonLd = {
           </tbody>
         </table>
 
-        <h2 class="mt-8 text-lg font-bold text-plum">{s.shopPolicies}</h2>
-        <ul class="mt-3 space-y-2.5 text-[0.97rem] leading-relaxed text-ink/85">
+        <h2
+          class="mt-8 text-lg font-bold text-plum"
+          data-policies-heading
+          data-cms-text={`${shopRef}.policiesTitle`}
+          hidden={shop.policies.length === 0}
+        >
+          {shop.policiesTitle}
+        </h2>
+        <ul
+          class="mt-3 space-y-2.5 text-[0.97rem] leading-relaxed text-ink/85"
+          data-cms-list={`${shopRef}.policies`}
+          data-cms-renderer="shopPolicies"
+          hidden={shop.policies.length === 0}
+        >
           {
-            s.policies.map((p) => (
+            shop.policies.map((p) => (
               <li class="flex gap-2.5">
                 <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-orange" aria-hidden="true" />
                 <span>{p}</span>
@@ -183,43 +265,40 @@ const jsonLd = {
             ))
           }
         </ul>
+        <template data-tpl>
+          <li class="flex gap-2.5">
+            <span class="mt-2.5 size-1.5 shrink-0 rounded-full bg-orange" aria-hidden="true" />
+            <span></span>
+          </li>
+        </template>
       </div>
     </div>
 
-    {
-      related.length > 0 && (
-        <section class="mt-16" aria-labelledby="related-title">
-          <h2 id="related-title" class="text-center font-heading text-2xl font-semibold text-teal">
-            {s.relatedProducts}
-          </h2>
-          <div class="mx-auto mt-2 h-px w-full bg-teal" aria-hidden="true" />
-          <ul
-            class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4"
-            data-cms-list="products:items"
-            data-cms-renderer="productCards"
-            data-slugs={related.map((p) => p.slug).join(",")}
-          >
-            {related.map((p) => (
-              <li>
-                <ProductCard product={p} lang={lang} cmsRef={`products:items[${products.indexOf(p)}]`} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <section class="mt-16" aria-labelledby="related-title" data-hide-when-empty hidden={related.length === 0}>
+      <h2 id="related-title" class="text-center font-heading text-2xl font-semibold text-teal">
+        {s.relatedProducts}
+      </h2>
+      <div class="mx-auto mt-2 h-px w-full bg-teal" aria-hidden="true" />
+      <ul
+        class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 min-[440px]:grid-cols-2 lg:grid-cols-4"
+        data-cms-list="products:items"
+        data-cms-renderer="productCards"
+        data-current-slug={product.slug}
+        data-limit="4"
+      >
+        {
+          related.map((p) => (
+            <li data-item-key={p.slug}>
+              <ProductCard product={p} lang={lang} cmsRef={`products:items[${products.indexOf(p)}]`} />
+            </li>
+          ))
+        }
+      </ul>
+      <template data-tpl>
+        <li>
+          <ProductCard product={emptyProduct} lang={lang} index={0} cmsRef="products:items[0]" />
+        </li>
+      </template>
+    </section>
   </div>
 </BaseLayout>
-
-<script>
-  // Delegated, so re-rendered photos (published edits) switch too.
-  for (const gallery of document.querySelectorAll<HTMLElement>("[data-product-gallery]")) {
-    gallery.addEventListener("click", (event) => {
-      const thumb = (event.target as Element).closest<HTMLButtonElement>("[data-thumb]");
-      if (!thumb || document.documentElement.dataset.cmsEditing === "true") return;
-      const index = thumb.dataset.thumb;
-      for (const slide of gallery.querySelectorAll<HTMLElement>("[data-slide]")) slide.hidden = slide.dataset.slide !== index;
-      for (const t of gallery.querySelectorAll("[data-thumb]")) t.setAttribute("aria-pressed", String(t === thumb));
-    });
-  }
-</script>

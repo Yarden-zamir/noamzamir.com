@@ -5,7 +5,7 @@ description: Update bilingual content, manage drafts or submissions, run offline
 
 # noamzamir.com Operations
 
-Use this skill for any content, media, draft, backup, or code task in `/Users/kcw/Github/noamzamir.com`.
+Use this skill for any content, media, draft, backup, or code task in the `noamzamir.com` repository.
 If `kitshn` is not installed on the machine, follow the [kitshn install instructions](https://kitshn.com/install/) before running write commands. For schema, hydrator, and draft API details, see the [kitshn-cms docs](https://github.com/Yarden-zamir/kitshn-cms).
 
 ## Site facts
@@ -14,8 +14,8 @@ If `kitshn` is not installed on the machine, follow the [kitshn install instruct
 - **kitshn card ID**: `app-noamzamir-com-1502387784-prod`
 - **Languages**: Hebrew (`he`, RTL, default at `/`), English (`en`, LTR, twin routes at `/en/`)
 - **Authoritative sections** (`cms` collection, `schemaVersion: 1`):
-  - `site`: `brand`, `contact`, `videos` (optional `nav`; static fallback `defaultNav` lives in `src/lib/i18n.ts`)
-  - `pages`: `home`, `about`, `projects`, `customMade`, `specialProjects`, `myHome`, `faq`
+  - `site`: `brand` (including `footerNote`), `contact` (including `contactTitle` and `socialLinks`), `nav` (`he` / `en`, falling back to `defaultNav` in `src/lib/i18n.ts`), `videos`
+  - `pages`: `home`, `about`, `projects`, `customMade`, `specialProjects`, `myHome`, `faq`, `shop` (title, intro, policies, checkout note, meta description)
   - `galleries`: `{ items: Gallery[] }` (`projects`, `custom-made`, `special-projects`)
   - `products`: `{ items: Product[] }` (prices in ILS ₪, specs, tags, images, bilingual copy)
 - **SiteDO collections** (`kitshn.recipe.ts`): `cms`, `cms_drafts`, `cms_submissions`, `inquiries`, `orders`
@@ -77,7 +77,7 @@ node scripts/cms.mjs submit \
   --note "Updated chair lead time in HE and EN"
 ```
 
-Set `CMS_SUBMIT_TOKEN` to post to `/_kitshn/in/submit` instead of calling `kitshn op site.rows_mutate`. Tell the owner to review and click **Apply to Draft** at `https://noamzamir.com/admin/#drafts`.
+This writes a proposal row to `cms_submissions` via `kitshn op site.rows_mutate`. Tell the owner to review and click **Apply to Draft** at `https://noamzamir.com/admin/#drafts`.
 
 ### Uploading photos
 

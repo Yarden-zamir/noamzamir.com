@@ -34,6 +34,15 @@ export interface FaqCopy {
   items: { q: string; a: string }[];
 }
 
+export interface ShopCopy {
+  title: string;
+  paragraphs: string[];
+  policiesTitle: string;
+  policies: string[];
+  checkoutLead: string;
+  metaDescription: string;
+}
+
 export interface Pages {
   home: { slides: Photo[]; en: HomeCopy; he: HomeCopy };
   about: { portraits: Photo[]; gallery: Photo[]; en: TextBlock; he: TextBlock };
@@ -42,6 +51,7 @@ export interface Pages {
   specialProjects: Record<Lang, TextBlock>;
   myHome: { photos: Photo[]; en: TextBlock; he: TextBlock };
   faq: Record<Lang, FaqCopy>;
+  shop: Record<Lang, ShopCopy>;
 }
 
 export type Category = "projects" | "custom-made" | "special-projects";
@@ -63,7 +73,7 @@ export interface ProductCopy {
 }
 
 export interface Product {
-  id: number;
+  id?: number;
   slug: string;
   priceIls: number;
   regularPriceIls: number;
@@ -94,9 +104,11 @@ export interface Site {
     nameHe: string;
     taglineEn: string;
     taglineHe: string;
+    footerNote?: Record<Lang, string>;
     logo: Photo;
   };
   contact: {
+    contactTitle?: Record<Lang, string>;
     phoneDisplay: string;
     phoneHref: string;
     whatsappNumber: string;
@@ -106,6 +118,7 @@ export interface Site {
     locationEn: string;
     locationHe: string;
     mapsHref: string;
+    socialLinks?: NavItem[];
   };
   videos: Video[];
   nav: Record<Lang, NavItem[]>;

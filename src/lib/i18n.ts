@@ -1,4 +1,4 @@
-import type { Lang, NavItem } from "./types";
+import type { Lang, NavItem, Section } from "./types";
 
 /** Hebrew is the default language: it lives at `/`, English at `/en/`. */
 export const defaultLang: Lang = "he";
@@ -56,6 +56,80 @@ export function counterpartPath(pathname: string, to: Lang): string {
   return localePath(basePath(pathname), to);
 }
 
+/** Normalizes a same-site nav href to a trailing-slash pathname, or null for hashes/external links. */
+export function normalizeNavPath(href: string): string | null {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed.startsWith("#")) return null;
+  let path = trimmed;
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path);
+      if (url.hostname !== "noamzamir.com" && url.hostname !== "www.noamzamir.com") return null;
+      path = url.pathname;
+    } catch {
+      return null;
+    }
+  }
+  const stop = path.search(/[?#]/);
+  if (stop >= 0) path = path.slice(0, stop);
+  if (!path.startsWith("/")) return null;
+  const clean = path.replace(/\/+$/, "");
+  return clean ? `${clean}/` : "/";
+}
+
+/** Matches a nav link against the current pathname (plus its parent section for gallery/product detail routes). */
+export function isNavItemActive(href: string, pathname: string, section?: Section): boolean {
+  const target = normalizeNavPath(href);
+  const current = normalizeNavPath(pathname);
+  if (!target || !current) return false;
+  if (target === current) return true;
+  if (section && section !== "none" && section !== "home") {
+    return basePath(target) === `/${section}/`;
+  }
+  return false;
+}
+
+/** Derives a `tel:` link from `phoneDisplay` whenever `phoneHref` is missing or points to a different number. */
+export function derivePhoneHref(phoneDisplay?: string, phoneHref?: string): string {
+  const display = (phoneDisplay ?? "").trim();
+  const explicit = (phoneHref ?? "").trim();
+  const displayDigits = display.replace(/\D/g, "");
+  const explicitDigits = explicit.replace(/^tel:/i, "").replace(/\D/g, "");
+  if (explicit && /^tel:/i.test(explicit) && (!displayDigits || explicitDigits === displayDigits)) {
+    return explicit;
+  }
+  if (displayDigits) {
+    return display.startsWith("+") || displayDigits.startsWith("972")
+      ? `tel:+${displayDigits}`
+      : `tel:${displayDigits}`;
+  }
+  return explicit;
+}
+
+/** Derives a `mailto:` link from `email` whenever `emailHref` is missing or points to a different address. */
+export function deriveEmailHref(email?: string, emailHref?: string): string {
+  const addr = (email ?? "").trim();
+  const explicit = (emailHref ?? "").trim();
+  if (explicit && /^mailto:/i.test(explicit)) {
+    const explicitAddr = explicit.slice(7).split("?")[0]?.trim().toLowerCase() ?? "";
+    if (!addr || explicitAddr === addr.toLowerCase()) return explicit;
+  }
+  if (addr && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) return `mailto:${addr}`;
+  return explicit;
+}
+
+/** Derives a WhatsApp chat URL from `whatsappNumber` whenever `whatsappHref` is missing or points to another number. */
+export function deriveWhatsappHref(whatsappNumber?: string, whatsappHref?: string): string {
+  const digits = (whatsappNumber ?? "").replace(/\D/g, "");
+  const explicit = (whatsappHref ?? "").trim();
+  if (explicit && /^https?:\/\//i.test(explicit)) {
+    const match = /(?:[?&]phone=|wa\.me\/)(\d+)/i.exec(explicit);
+    if (!digits || !match || match[1] === digits) return explicit;
+  }
+  if (digits) return `https://api.whatsapp.com/send?phone=${digits}`;
+  return explicit;
+}
+
 export function formatIls(amount: number): string {
   return `₪${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(amount)}`;
 }
@@ -68,7 +142,6 @@ const strings = {
     language: "Language",
     english: "English",
     hebrew: "עברית",
-    cart: "Cart",
     openCart: "Open cart",
     whatsapp: "WhatsApp",
     chatOnWhatsapp: "Chat on WhatsApp",
@@ -76,12 +149,7 @@ const strings = {
     nextSlide: "Next slide",
     goToSlide: "Go to slide",
     more: "More...",
-    photos: "photos",
     openPhoto: "Open photo",
-    lightbox: "Photo viewer",
-    close: "Close",
-    previous: "Previous",
-    next: "Next",
     videos: "Videos",
     play: "Play video",
     contactMe: "Contact Me",
@@ -122,6 +190,7 @@ const strings = {
     length: "Length",
     specifications: "Specifications",
     inStock: "In stock",
+    soldOut: "Sold out",
     orderViaWhatsapp: "Order via WhatsApp",
     relatedProducts: "Related products",
     shopPolicies: "Shop policies",
@@ -130,7 +199,9 @@ const strings = {
       "Returns & exchanges: cancellations are accepted within 48 hours of the purchase day. Because of the nature of these items, unless they arrive damaged or defective, I can’t accept returns.",
       "Questions about your order? Please contact me if you have any problems with your order.",
     ],
-    backToShop: "Back to shop",
+    shopMetaDescription: "Handcrafted wooden sinks and a wooden chair made from reclaimed wood — free shipping in Israel.",
+    defaultShipping: "Free shipping in Israel – Courier service. For shipping outside Israel, please contact us.",
+    defaultLeadTime: "Ready to ship within one week.",
     viewPhoto: "View photo",
     yourCart: "Your Cart",
     closeCart: "Close cart",
@@ -162,7 +233,6 @@ const strings = {
     language: "שפה",
     english: "English",
     hebrew: "עברית",
-    cart: "סל קניות",
     openCart: "פתיחת סל הקניות",
     whatsapp: "וואטסאפ",
     chatOnWhatsapp: "שיחה בוואטסאפ",
@@ -170,12 +240,7 @@ const strings = {
     nextSlide: "התמונה הבאה",
     goToSlide: "מעבר לתמונה",
     more: "עוד...",
-    photos: "תמונות",
     openPhoto: "פתיחת התמונה",
-    lightbox: "צפייה בתמונות",
-    close: "סגירה",
-    previous: "הקודם",
-    next: "הבא",
     videos: "סרטונים",
     play: "הפעלת הסרטון",
     contactMe: "צור קשר",
@@ -216,6 +281,7 @@ const strings = {
     length: "אורך",
     specifications: "מפרט",
     inStock: "במלאי",
+    soldOut: "אזל מהמלאי",
     orderViaWhatsapp: "הזמנה בוואטסאפ",
     relatedProducts: "מוצרים נוספים",
     shopPolicies: "מדיניות החנות",
@@ -224,7 +290,9 @@ const strings = {
       "ביטולים והחזרות: אפשר לבטל הזמנה בתוך 48 שעות מיום הרכישה. בשל אופי הפריטים לא ניתן להחזיר אותם, אלא אם הגיעו פגומים או ניזוקו במשלוח.",
       "יש לכם שאלה על ההזמנה? צרו איתי קשר בכל עניין, ואשמח לעזור.",
     ],
-    backToShop: "חזרה לחנות",
+    shopMetaDescription: "כיורי עץ וכיסא עץ בעבודת יד מעץ ממוחזר — משלוח חינם בישראל.",
+    defaultShipping: "משלוח חינם בכל הארץ עם שליח עד הבית. למשלוח לחו״ל צרו איתי קשר.",
+    defaultLeadTime: "מוכן למשלוח בתוך שבוע.",
     viewPhoto: "צפייה בתמונה",
     yourCart: "סל הקניות שלך",
     closeCart: "סגירת סל הקניות",
@@ -267,14 +335,10 @@ export function clientStrings(lang: Lang) {
     sendFailed: s.sendFailed,
     offline: s.offline,
     fallbackLead: s.fallbackLead,
-    viaWhatsapp: s.viaWhatsapp,
-    viaEmail: s.viaEmail,
     invalidForm: s.invalidForm,
     invalidOrder: s.invalidOrder,
     orderFallback: s.orderFallback,
-    addToCart: s.addToCart,
     added: s.added,
-    emptyCart: s.emptyCart,
     remove: s.remove,
     decrease: s.decrease,
     increase: s.increase,

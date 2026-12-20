@@ -7,8 +7,8 @@ import { rewriteUploadUrls } from "kitshn-cms/drafts";
 import { fetchLiveCmsContent } from "kitshn-cms/fetch";
 import { mergeStore, type CmsStore } from "kitshn-cms/hydrate";
 import { defaults, sections } from "./cmsConfig";
-import { defaultNav } from "./i18n";
-import type { Category, Gallery, Lang, Pages, Product, Site } from "./types";
+import { defaultNav, deriveEmailHref, derivePhoneHref, deriveWhatsappHref, t } from "./i18n";
+import type { Category, Gallery, Lang, Pages, Product, ShopCopy, Site } from "./types";
 
 const siteOrigin = (process.env.CMS_ORIGIN || "https://noamzamir.com").replace(/\/+$/, "");
 const isPreview = process.env.CMS_PREVIEW === "1" || process.env.GITHUB_EVENT_NAME === "pull_request";
@@ -52,6 +52,7 @@ async function loadCms(): Promise<LoadedCms> {
     siteOrigin,
     draftId,
     rewriteUploadsOrigin: isPreview ? siteOrigin : undefined,
+    defaults,
     sections,
   });
   return { content: res.content, manifestRevision: res.manifestRevision };
@@ -80,14 +81,56 @@ export const cmsBuildMeta: { readonly manifestRevision: string | null; readonly 
   isPreview,
 };
 
+function normalizeShopCopy(raw: Partial<ShopCopy> | undefined, lang: Lang): ShopCopy {
+  const s = t(lang);
+  return {
+    title: raw?.title?.trim() || s.shop,
+    paragraphs: Array.isArray(raw?.paragraphs) ? raw.paragraphs.filter((p) => typeof p === "string") : [],
+    policiesTitle: raw?.policiesTitle?.trim() || s.shopPolicies,
+    policies: Array.isArray(raw?.policies) ? raw.policies.filter((p) => typeof p === "string") : [...s.policies],
+    checkoutLead: raw?.checkoutLead?.trim() || s.checkoutLead,
+    metaDescription: raw?.metaDescription?.trim() || s.shopMetaDescription,
+  };
+}
+
+const rawBrand = rawSite.brand!;
+const rawContact = rawSite.contact!;
+
 export const site: Site = {
-  brand: rawSite.brand!,
-  contact: rawSite.contact!,
+  brand: {
+    ...rawBrand,
+    footerNote: {
+      en: rawBrand.footerNote?.en?.trim() || t("en").footerNote,
+      he: rawBrand.footerNote?.he?.trim() || t("he").footerNote,
+    },
+  },
+  contact: {
+    ...rawContact,
+    contactTitle: {
+      en: rawContact.contactTitle?.en?.trim() || t("en").contactMe,
+      he: rawContact.contactTitle?.he?.trim() || t("he").contactMe,
+    },
+    phoneHref: derivePhoneHref(rawContact.phoneDisplay, rawContact.phoneHref),
+    emailHref: deriveEmailHref(rawContact.email, rawContact.emailHref),
+    whatsappHref: deriveWhatsappHref(rawContact.whatsappNumber, rawContact.whatsappHref),
+    socialLinks: Array.isArray(rawContact.socialLinks)
+      ? rawContact.socialLinks.filter((l) => Boolean(l?.label?.trim() && l?.href?.trim()))
+      : [],
+  },
   videos: Array.isArray(rawSite.videos) ? rawSite.videos : [],
-  nav: rawSite.nav?.en?.length && rawSite.nav?.he?.length ? rawSite.nav : defaultNav,
+  nav: {
+    en: rawSite.nav?.en?.length ? rawSite.nav.en : defaultNav.en,
+    he: rawSite.nav?.he?.length ? rawSite.nav.he : defaultNav.he,
+  },
 };
 
-export const pages: Pages = rawPages;
+export const pages: Pages = {
+  ...rawPages,
+  shop: {
+    en: normalizeShopCopy(rawPages.shop?.en, "en"),
+    he: normalizeShopCopy(rawPages.shop?.he, "he"),
+  },
+};
 
 export const galleries: Gallery[] = Array.isArray(rawGalleries)
   ? rawGalleries
@@ -100,8 +143,6 @@ export const products: Product[] = Array.isArray(rawProducts)
   : Array.isArray(rawProducts?.items)
     ? rawProducts.items
     : [];
-
-export const categories: readonly Category[] = ["projects", "custom-made", "special-projects"];
 
 export function galleriesIn(category: Category): Gallery[] {
   return galleries.filter((g) => g.category === category);
@@ -134,8 +175,4 @@ export function relatedProducts(product: Product, count = 4): Product[] {
     .sort((a, b) => b.s - a.s || a.index - b.index)
     .slice(0, count)
     .map(({ p }) => p);
-}
-
-export function productName(product: Product, lang: Lang): string {
-  return product[lang].name;
 }

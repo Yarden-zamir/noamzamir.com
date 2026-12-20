@@ -50,7 +50,7 @@ KITSHN_TRY_AS=owner kitshn try                 # owner view: toolbar, drafts, in
 | `src/components/` | Header, footer with contact form and owner login, cart drawer, hero, galleries, cards, prices |
 | `src/scripts/` | Client code: `cmsBoot.ts`, `cmsRender.ts`, `adminStudio.ts`, `newItemPage.ts`, contact form, cart |
 | `scripts/cms.mjs` | Zero-dependency CLI helper to export backups, list drafts, pull local cache, and stage drafts/submissions |
-| `public/` | Legacy optimized images, favicon, and `_redirects` for old Hebrew and `/he/` URLs |
+| `public/` | Bundled optimized site images (`public/images/`), favicon, and `_redirects` for old Hebrew and `/he/` URLs |
 | `.github/workflows/` | `kitshn.yml` (deploy + PR previews) and `cms-backup.yml` (daily read-only JSON backup artifact) |
 
 ## Editing content, drafts, and PR previews

@@ -2,9 +2,9 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PageTitle from "../components/PageTitle.astro";
 import ProductCard from "../components/ProductCard.astro";
-import { products, productsByDefault } from "../lib/data";
+import { pages, products, productsByDefault } from "../lib/data";
 import { t } from "../lib/i18n";
-import type { Lang } from "../lib/types";
+import type { Lang, Product } from "../lib/types";
 
 interface Props {
   lang: Lang;
@@ -12,15 +12,31 @@ interface Props {
 
 const { lang } = Astro.props;
 const s = t(lang);
-const description =
-  lang === "he"
-    ? "כיורי עץ וכיסא עץ בעבודת יד מעץ ממוחזר — משלוח חינם בישראל."
-    : "Handcrafted wooden sinks and a wooden chair made from reclaimed wood — free shipping in Israel.";
+const shop = pages.shop[lang];
+const ref = `pages:shop.${lang}`;
+const emptyProduct: Product = {
+  slug: "",
+  priceIls: 0,
+  regularPriceIls: 0,
+  onSale: false,
+  inStock: true,
+  specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
+  tags: [],
+  images: [],
+  en: { name: "", shipping: "", leadTime: "", description: [] },
+  he: { name: "", shipping: "", leadTime: "", description: [] },
+};
 ---
 
-<BaseLayout lang={lang} title={s.shop} description={description} section="shop" image={productsByDefault[0]?.images[0]?.src}>
+<BaseLayout lang={lang} title={shop.title} description={shop.metaDescription} section="shop" image={productsByDefault[0]?.images[0]?.src}>
   <div class="container-page max-w-[78rem]">
-    <PageTitle title={s.shop} />
+    <PageTitle title={shop.title} cmsRef={`${ref}.title`} />
+    <div
+      class="prose-copy mx-auto mb-8 max-w-3xl text-center text-[1.08rem] leading-[1.85] empty:hidden"
+      data-cms-paragraphs={`${ref}.paragraphs`}
+    >
+      {shop.paragraphs.map((p) => <p>{p}</p>)}
+    </div>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <p class="text-[1.05rem]" data-result-count data-template={s.showingAll(0).replace("0", "{n}")}>{s.showingAll(productsByDefault.length)}</p>
       <label class="flex items-center gap-2">
@@ -43,12 +59,17 @@ const description =
     >
       {
         productsByDefault.map((product, i) => (
-          <li>
+          <li data-item-key={product.slug}>
             <ProductCard product={product} lang={lang} index={i} eager={i < 4} cmsRef={`products:items[${products.indexOf(product)}]`} />
           </li>
         ))
       }
     </ul>
+    <template data-tpl>
+      <li>
+        <ProductCard product={emptyProduct} lang={lang} index={0} cmsRef="products:items[0]" />
+      </li>
+    </template>
   </div>
 </BaseLayout>
 
@@ -58,15 +79,15 @@ const description =
   const count = document.querySelector<HTMLElement>("[data-result-count]");
   if (grid && select) {
     const apply = () => {
-      const items = [...grid.children] as HTMLElement[];
+      const current = [...grid.children] as HTMLElement[];
       const key = (li: HTMLElement, name: "price" | "index") =>
         Number(li.querySelector<HTMLElement>("[data-product]")?.dataset[name] ?? 0);
-      items.sort((a, b) => {
+      const sorted = [...current].sort((a, b) => {
         if (select.value === "price-asc") return key(a, "price") - key(b, "price") || key(a, "index") - key(b, "index");
         if (select.value === "price-desc") return key(b, "price") - key(a, "price") || key(a, "index") - key(b, "index");
         return key(a, "index") - key(b, "index");
       });
-      grid.append(...items);
+      if (sorted.some((li, i) => li !== current[i])) grid.append(...sorted);
     };
     select.addEventListener("change", () => {
       apply();
@@ -75,11 +96,11 @@ const description =
       else url.searchParams.set("orderby", select.value);
       history.replaceState(null, "", url);
     });
-    // Published shop edits re-render the grid in the default order: keep the visitor's sort and the count.
+    // Published shop edits update cards in place (matched by `data-item-key`) or rebuild the list: always preserve the active sort and count.
     grid.addEventListener("products:rendered", (event) => {
       const n = (event as CustomEvent<{ count: number }>).detail.count;
       if (count?.dataset.template) count.textContent = count.dataset.template.replace("{n}", String(n));
-      if (select.value !== "default") apply();
+      apply();
     });
     const initial = new URLSearchParams(location.search).get("orderby");
     if (initial && [...select.options].some((o) => o.value === initial)) {

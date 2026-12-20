@@ -16,7 +16,9 @@ const { product, lang, index = 0, eager = false, cmsRef } = Astro.props;
 const s = t(lang);
 const href = localePath(`/product/${product.slug}/`, lang);
 const image = product.images[0];
-const name = product[lang].name;
+const name = product[lang]?.name ?? product.en?.name ?? "";
+const inStock = product.inStock !== false;
+const buttonText = inStock ? s.addToCart : s.soldOut;
 ---
 
 <article
@@ -28,18 +30,26 @@ const name = product[lang].name;
   <a href={href} class="relative block w-full" tabindex="-1" aria-hidden="true" data-product-link>
     <span class="block aspect-square overflow-hidden rounded-lg bg-white" data-cms-image={cmsRef && `${cmsRef}.images[0]`}>
       <img
-        src={image?.src ?? ""}
-        width={image?.width}
-        height={image?.height}
+        src={image?.src || undefined}
+        width={image?.width || undefined}
+        height={image?.height || undefined}
         alt=""
         loading={eager ? "eager" : "lazy"}
         decoding="async"
+        style={!image?.src ? "visibility:hidden" : undefined}
         class="size-full object-contain p-2 transition duration-500 group-hover:scale-105"
       />
     </span>
   </a>
   <span
-    class="absolute end-1 top-1 grid size-14 place-items-center rounded-full bg-plum text-[0.95rem] font-semibold text-white shadow-md"
+    class="pointer-events-none absolute start-1 top-1 rounded-full bg-ink/85 px-3 py-1 text-xs font-bold tracking-wide text-white shadow-md"
+    data-sold-out-badge
+    hidden={inStock}
+  >
+    {s.soldOut}
+  </span>
+  <span
+    class="pointer-events-none absolute end-1 top-1 grid size-14 place-items-center rounded-full bg-plum text-[0.95rem] font-semibold text-white shadow-md"
     data-cms-show={cmsRef && `${cmsRef}.onSale`}
     hidden={!product.onSale}
   >
@@ -52,11 +62,15 @@ const name = product[lang].name;
   <Price product={product} lang={lang} class="mt-1.5 gap-2 font-bold" />
   <button
     type="button"
-    class="relative z-10 mt-3 cursor-pointer rounded-md bg-teal px-7 py-2 text-sm font-bold text-white shadow-sm transition hover:-translate-y-px hover:bg-teal-dark hover:shadow-md"
+    class="relative z-10 mt-3 cursor-pointer rounded-md bg-teal px-7 py-2 text-sm font-bold text-white shadow-sm transition hover:-translate-y-px hover:bg-teal-dark hover:shadow-md disabled:cursor-not-allowed disabled:bg-muted/60 disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:bg-muted/60"
     data-add-to-cart={product.slug}
     data-label={s.addToCart}
-    aria-label={`${s.addToCart}: ${name}`}
+    data-sold-out-label={s.soldOut}
+    data-sold-out={inStock ? undefined : ""}
+    disabled={!inStock}
+    aria-disabled={!inStock ? "true" : undefined}
+    aria-label={name ? `${buttonText}: ${name}` : buttonText}
   >
-    {s.addToCart}
+    {buttonText}
   </button>
 </article>

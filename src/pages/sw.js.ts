@@ -6,18 +6,29 @@
 // - /_astro/* (content-hashed bundles) and /images/* (content-hashed photos): cache first, in a cache that
 //   outlives deploys.
 // - Public HTML without a query string: the cached copy answers at once while the network refreshes it. Only a plain
-//   200 from this origin is kept, so redirects (/he/*) and not-found pages are never stored. Owner edits do not depend
-//   on it: kitshn-cms reads the published content on every page load.
+//   200 from this origin is kept, so redirects (/he/*) and HTTP 4xx/5xx error responses are never stored (and 404/410
+//   responses evict stale entries). Owner edits do not depend on it: kitshn-cms revalidates cms/manifest on every load.
 // - Each build's page cache is keyed deterministically by Git commit SHA + live CMS manifest revision. A new build's
 //   worker takes over at once and deletes older page caches.
 import { execFileSync } from "node:child_process";
 import type { APIRoute } from "astro";
-import { cmsBuildMeta } from "../lib/data";
+import { cmsBuildMeta, site } from "../lib/data";
 
 export const prerender = true;
 
-/** Top-level Hebrew pages and the logo, warmed in the background after the first visit. */
-const PRECACHE = ["/", "/about/", "/projects/", "/custom-made/", "/special-projects/", "/my-home/", "/shop/", "/faq/", "/images/logo.png"];
+/** Top-level Hebrew pages and the bundled logo, warmed in the background after the first visit. */
+const logoSrc = site.brand.logo?.src;
+const PRECACHE = [
+  "/",
+  "/about/",
+  "/projects/",
+  "/custom-made/",
+  "/special-projects/",
+  "/my-home/",
+  "/shop/",
+  "/faq/",
+  ...(logoSrc && logoSrc.startsWith("/images/") ? [logoSrc] : []),
+];
 
 // The parts of the service worker scope this file uses (the project compiles against the DOM library).
 interface ExtendableEvent extends Event {

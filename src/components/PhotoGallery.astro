@@ -13,6 +13,7 @@ interface Props {
 
 const { photos, lang, label, class: className = "", cmsRef } = Astro.props;
 const s = t(lang);
+const ratio = (photo: Photo) => (photo.width && photo.height ? photo.width / photo.height : 4 / 3);
 ---
 
 <div
@@ -30,7 +31,7 @@ const s = t(lang);
         href={photo.src}
         role="listitem"
         class="tile group overflow-hidden rounded-lg bg-surface shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] focus-visible:-translate-y-0.5"
-        style={`--ar: ${(photo.width / photo.height).toFixed(4)}`}
+        style={`--ar: ${ratio(photo).toFixed(4)}`}
         data-lightbox-item
         data-width={photo.width}
         data-height={photo.height}
@@ -40,8 +41,8 @@ const s = t(lang);
         <span class="pad" />
         <img
           src={photo.src}
-          width={photo.width}
-          height={photo.height}
+          width={photo.width || undefined}
+          height={photo.height || undefined}
           alt={photo.alt}
           loading={i < 4 ? "eager" : "lazy"}
           decoding="async"
@@ -51,3 +52,18 @@ const s = t(lang);
     ))
   }
 </div>
+<template data-tpl>
+  <a
+    href=""
+    role="listitem"
+    class="tile group overflow-hidden rounded-lg bg-surface shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] focus-visible:-translate-y-0.5"
+    style="--ar: 1.3333"
+    data-lightbox-item
+    data-width=""
+    data-height=""
+    data-caption=""
+  >
+    <span class="pad" />
+    <img alt="" loading="lazy" decoding="async" class="transition duration-500 group-hover:scale-[1.03]" />
+  </a>
+</template>

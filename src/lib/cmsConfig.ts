@@ -2,10 +2,13 @@
 // truth; no site copy is baked into Git or client JS. Every field here edits something a visitor sees.
 import { createEmptyStore } from "kitshn-cms/fetch";
 import type { CollectionSchema, FieldSchema, Label, SectionSchema } from "kitshn-cms/schema";
-import { dir, langs, localePath } from "./i18n";
+import { defaultNav, dir, langs, localePath, t } from "./i18n";
 import type { Lang, Product } from "./types";
 
 const L = (en: string, he: string): Label => ({ en, he });
+
+export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+const SLUG_PATTERN_SOURCE = "^[a-z0-9][a-z0-9-]*$";
 
 const text = (key: string, label: Label, extra: Partial<Extract<FieldSchema, { type: "text" }>> = {}): FieldSchema => ({
   key,
@@ -13,6 +16,20 @@ const text = (key: string, label: Label, extra: Partial<Extract<FieldSchema, { t
   label,
   ...extra,
 });
+
+/** Slug text field with lowercase kebab-case pattern metadata and bilingual guidance. */
+const slugField = (help: Label, placeholder: string): FieldSchema =>
+  ({
+    key: "slug",
+    type: "text",
+    label: L("Slug", "מזהה בכתובת"),
+    dir: "ltr",
+    required: true,
+    maxLength: 80,
+    placeholder,
+    pattern: SLUG_PATTERN_SOURCE,
+    help,
+  }) as FieldSchema;
 
 /** A title and paragraphs per language, stored as `en.title`, `en.paragraphs`, `he.title`, `he.paragraphs`. */
 const titleAndParagraphs: FieldSchema = {
@@ -37,17 +54,25 @@ const ltr = { dir: "ltr" } as const;
 const rtl = { dir: "rtl" } as const;
 
 const slugHelp = L(
-  "The page address: /<slug>/ (Hebrew) and /en/<slug>/ (English). Lowercase letters, digits and dashes.",
-  "כתובת הדף: ‎/<slug>/‎ (עברית) ו־‎/en/<slug>/‎ (אנגלית). אותיות לועזיות קטנות, ספרות ומקפים.",
+  "The page address: /<slug>/ (Hebrew) and /en/<slug>/ (English). Pattern: ^[a-z0-9][a-z0-9-]*$ (lowercase letters, digits and dashes).",
+  "כתובת הדף: ‎/<slug>/‎ (עברית) ו־‎/en/<slug>/‎ (אנגלית). תבנית: ^[a-z0-9][a-z0-9-]*$ (אותיות לועזיות קטנות, ספרות ומקפים).",
 );
+
+const productSlugHelp = L(
+  "The page address: /product/<slug>/ (Hebrew) and /en/product/<slug>/ (English). Pattern: ^[a-z0-9][a-z0-9-]*$ (lowercase letters, digits and dashes).",
+  "כתובת הדף: ‎/product/<slug>/‎ (עברית) ו־‎/en/product/<slug>/‎ (אנגלית). תבנית: ^[a-z0-9][a-z0-9-]*$ (אותיות לועזיות קטנות, ספרות ומקפים).",
+);
+
+const enStrings = t("en");
+const heStrings = t("he");
 
 export const sections: SectionSchema[] = [
   {
     id: "site",
-    label: L("Brand, contact & videos", "מותג, פרטי קשר וסרטונים"),
+    label: L("Brand, contact, nav & videos", "מותג, פרטי קשר, ניווט וסרטונים"),
     description: L(
-      "The logo and name, the contact details in the header and footer, and the videos above the footer.",
-      "הלוגו והשם, פרטי הקשר בכותרת ובתחתית האתר, והסרטונים שמעל התחתית.",
+      "The logo, brand text, navigation menu, contact details, social links, and the videos above the footer.",
+      "הלוגו, פרטי המותג, תפריט הניווט, פרטי הקשר, קישורים לרשתות חברתיות והסרטונים שמעל התחתית.",
     ),
     page: "/#contact",
     fields: [
@@ -60,6 +85,12 @@ export const sections: SectionSchema[] = [
           text("nameHe", L("Name (Hebrew)", "שם (עברית)"), { ...rtl, required: true }),
           text("taglineEn", L("Tagline (English)", "סלוגן (אנגלית)"), ltr),
           text("taglineHe", L("Tagline (Hebrew)", "סלוגן (עברית)"), rtl),
+          {
+            key: "footerNote",
+            type: "bilingual",
+            label: L("Footer note", "שורת תחתית"),
+            default: { en: enStrings.footerNote, he: heStrings.footerNote },
+          },
           photo("logo", L("Logo", "לוגו")),
         ],
       },
@@ -68,18 +99,99 @@ export const sections: SectionSchema[] = [
         type: "object",
         label: L("Contact details", "פרטי קשר"),
         fields: [
-          text("phoneDisplay", L("Phone (as shown)", "טלפון (כפי שמוצג)"), ltr),
-          text("phoneHref", L("Phone link", "קישור טלפון"), { ...ltr, help: L("Such as tel:+972502661401", "למשל tel:+972502661401") }),
-          text("whatsappNumber", L("WhatsApp number", "מספר וואטסאפ"), {
-            ...ltr,
-            help: L("Digits with the country code, such as 972502661401. Used for order and contact messages.", "ספרות עם קידומת המדינה, למשל 972502661401. משמש להודעות הזמנה ופנייה."),
-          }),
-          { key: "whatsappHref", type: "url", label: L("WhatsApp link", "קישור וואטסאפ") },
-          text("email", L("Email (as shown)", "אימייל (כפי שמוצג)"), ltr),
-          text("emailHref", L("Email link", "קישור אימייל"), { ...ltr, help: L("Such as mailto:name@example.com", "למשל mailto:name@example.com") }),
+          {
+            key: "contactTitle",
+            type: "bilingual",
+            label: L("Contact heading", "כותרת צור קשר"),
+            default: { en: enStrings.contactMe, he: heStrings.contactMe },
+          },
+          { key: "phoneDisplay", type: "phone", label: L("Phone (as shown)", "טלפון (כפי שמוצג)") },
+          {
+            key: "phoneHref",
+            type: "url",
+            label: L("Phone link", "קישור טלפון"),
+            help: L(
+              "Optional — derived automatically from Phone (such as tel:+972502661401).",
+              "אופציונלי — נגזר אוטומטית מהטלפון (למשל tel:+972502661401).",
+            ),
+          },
+          {
+            key: "whatsappNumber",
+            type: "phone",
+            label: L("WhatsApp number", "מספר וואטסאפ"),
+            help: L(
+              "Digits with the country code, such as 972502661401. Used for order and contact messages.",
+              "ספרות עם קידומת המדינה, למשל 972502661401. משמש להודעות הזמנה ופנייה.",
+            ),
+          },
+          {
+            key: "whatsappHref",
+            type: "url",
+            label: L("WhatsApp link", "קישור וואטסאפ"),
+            help: L(
+              "Optional — derived automatically from WhatsApp number when left empty or changed.",
+              "אופציונלי — נגזר אוטומטית ממספר הוואטסאפ כשהשדה ריק או כשהמספר מתעדכן.",
+            ),
+          },
+          { key: "email", type: "email", label: L("Email (as shown)", "אימייל (כפי שמוצג)") },
+          {
+            key: "emailHref",
+            type: "url",
+            label: L("Email link", "קישור אימייל"),
+            help: L(
+              "Optional — derived automatically from Email (such as mailto:name@example.com).",
+              "אופציונלי — נגזר אוטומטית מהאימייל (למשל mailto:name@example.com).",
+            ),
+          },
           text("locationEn", L("Location (English)", "מיקום (אנגלית)"), ltr),
           text("locationHe", L("Location (Hebrew)", "מיקום (עברית)"), rtl),
           { key: "mapsHref", type: "url", label: L("Map link", "קישור למפה") },
+          {
+            key: "socialLinks",
+            type: "list",
+            label: L("Social links", "רשתות חברתיות"),
+            itemNoun: L("link", "קישור"),
+            itemLabel: "label",
+            defaultItem: { label: "", href: "https://" },
+            fields: [
+              text("label", L("Label", "שם"), { required: true }),
+              { key: "href", type: "url", label: L("Link", "קישור"), required: true },
+            ],
+          },
+        ],
+      },
+      {
+        key: "nav",
+        type: "object",
+        label: L("Navigation menu", "תפריט ניווט"),
+        collapsed: true,
+        fields: [
+          {
+            key: "he",
+            type: "list",
+            label: L("Hebrew menu", "תפריט בעברית"),
+            itemNoun: L("link", "קישור"),
+            itemLabel: "label",
+            defaultItem: { label: "", href: "/" },
+            default: defaultNav.he,
+            fields: [
+              text("label", L("Label", "תווית"), { ...rtl, required: true }),
+              { key: "href", type: "url", label: L("Link", "קישור"), required: true },
+            ],
+          },
+          {
+            key: "en",
+            type: "list",
+            label: L("English menu", "תפריט באנגלית"),
+            itemNoun: L("link", "קישור"),
+            itemLabel: "label",
+            defaultItem: { label: "", href: "/en/" },
+            default: defaultNav.en,
+            fields: [
+              text("label", L("Label", "תווית"), { ...ltr, required: true }),
+              { key: "href", type: "url", label: L("Link", "קישור"), required: true },
+            ],
+          },
         ],
       },
       {
@@ -93,11 +205,13 @@ export const sections: SectionSchema[] = [
         uniqueKey: "id",
         defaultItem: { id: "", titleEn: "", titleHe: "", thumbnail: "" },
         fields: [
-          text("id", L("YouTube video", "סרטון יוטיוב"), {
-            ...ltr,
+          {
+            key: "id",
+            type: "youtube",
+            label: L("YouTube video", "סרטון יוטיוב"),
             required: true,
             help: L("The video ID or its YouTube link.", "מזהה הסרטון או הקישור שלו ביוטיוב."),
-          }),
+          },
           text("titleEn", L("Title (English)", "כותרת (אנגלית)"), ltr),
           text("titleHe", L("Title (Hebrew)", "כותרת (עברית)"), rtl),
           {
@@ -115,8 +229,8 @@ export const sections: SectionSchema[] = [
     id: "pages",
     label: L("Pages", "דפים"),
     description: L(
-      "Home, About, the three portfolio intros, My Home and the FAQ.",
-      "דף הבית, אודות, שלושת דפי הפרויקטים, הבית שלי ושאלות נפוצות.",
+      "Home, About, the three portfolio intros, My Home, Shop texts & policies, and the FAQ.",
+      "דף הבית, אודות, שלושת דפי הפרויקטים, הבית שלי, טקסטים ומדיניות החנות ושאלות נפוצות.",
     ),
     page: "/",
     fields: [
@@ -134,7 +248,7 @@ export const sections: SectionSchema[] = [
               text("welcomeTitle", L("Welcome title", "כותרת פתיחה"), { required: true, maxLength: 90 }),
               { key: "welcomeParagraphs", type: "paragraphs", label: L("Welcome text", "טקסט פתיחה") },
               text("readMoreText", L("Button text", "טקסט הכפתור")),
-              text("readMoreHref", L("Button link", "קישור הכפתור"), ltr),
+              { key: "readMoreHref", type: "url", label: L("Button link", "קישור הכפתור") },
               {
                 key: "cards",
                 type: "list",
@@ -147,7 +261,7 @@ export const sections: SectionSchema[] = [
                   text("title", L("Title", "כותרת"), { required: true }),
                   { key: "paragraphs", type: "paragraphs", label: L("Text", "טקסט") },
                   text("buttonText", L("Button text", "טקסט הכפתור")),
-                  text("href", L("Button link", "קישור הכפתור"), ltr),
+                  { key: "href", type: "url", label: L("Button link", "קישור הכפתור") },
                   photo("image", L("Photo", "תמונה")),
                 ],
               },
@@ -211,6 +325,45 @@ export const sections: SectionSchema[] = [
           },
         ],
       },
+      {
+        key: "shop",
+        type: "object",
+        label: L("Shop", "חנות"),
+        collapsed: true,
+        default: {
+          en: {
+            title: enStrings.shop,
+            paragraphs: [],
+            policiesTitle: enStrings.shopPolicies,
+            policies: [...enStrings.policies],
+            checkoutLead: enStrings.checkoutLead,
+            metaDescription: enStrings.shopMetaDescription,
+          },
+          he: {
+            title: heStrings.shop,
+            paragraphs: [],
+            policiesTitle: heStrings.shopPolicies,
+            policies: [...heStrings.policies],
+            checkoutLead: heStrings.checkoutLead,
+            metaDescription: heStrings.shopMetaDescription,
+          },
+        },
+        fields: [
+          {
+            type: "bilingual",
+            label: L("Shop texts & policies", "טקסטים ומדיניות החנות"),
+            layout: "tabs",
+            fields: [
+              text("title", L("Title", "כותרת"), { required: true, maxLength: 140 }),
+              { key: "paragraphs", type: "paragraphs", label: L("Intro paragraphs", "פסקאות פתיחה") },
+              text("policiesTitle", L("Policies heading", "כותרת מדיניות החנות"), { maxLength: 140 }),
+              { key: "policies", type: "paragraphs", label: L("Shop policies", "מדיניות החנות") },
+              { key: "checkoutLead", type: "textarea", label: L("Cart checkout note", "הסבר בטופס הזמנה"), rows: 2 },
+              { key: "metaDescription", type: "textarea", label: L("Search description", "תיאור למנועי חיפוש"), rows: 2, maxLength: 200 },
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -230,6 +383,7 @@ export const sections: SectionSchema[] = [
         itemLabel: "{locale}.title",
         itemImage: "featuredImage",
         uniqueKey: "slug",
+        filterBy: "category",
         defaultItem: () => ({
           slug: `gallery-${Date.now().toString(36)}`,
           category: "custom-made",
@@ -239,7 +393,7 @@ export const sections: SectionSchema[] = [
           photos: [],
         }),
         fields: [
-          text("slug", L("Slug", "מזהה בכתובת"), { ...ltr, required: true, help: slugHelp }),
+          slugField(slugHelp, "wooden-stairs"),
           {
             key: "category",
             type: "select",
@@ -286,16 +440,22 @@ export const sections: SectionSchema[] = [
             specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
             tags: [],
             images: [],
-            en: { name: "New product", shipping: sample?.en?.shipping ?? "", leadTime: sample?.en?.leadTime ?? "", description: [] },
-            he: { name: "מוצר חדש", shipping: sample?.he?.shipping ?? "", leadTime: sample?.he?.leadTime ?? "", description: [] },
+            en: {
+              name: "New product",
+              shipping: sample?.en?.shipping || enStrings.defaultShipping,
+              leadTime: sample?.en?.leadTime || enStrings.defaultLeadTime,
+              description: [],
+            },
+            he: {
+              name: "מוצר חדש",
+              shipping: sample?.he?.shipping || heStrings.defaultShipping,
+              leadTime: sample?.he?.leadTime || heStrings.defaultLeadTime,
+              description: [],
+            },
           };
         },
         fields: [
-          text("slug", L("Slug", "מזהה בכתובת"), {
-            ...ltr,
-            required: true,
-            help: L("The page address: /product/<slug>/. Lowercase letters, digits and dashes.", "כתובת הדף: ‎/product/<slug>/‎. אותיות לועזיות קטנות, ספרות ומקפים."),
-          }),
+          slugField(productSlugHelp, "oak-wooden-sink"),
           {
             type: "bilingual",
             label: L("Name and texts", "שם וטקסטים"),
@@ -329,6 +489,14 @@ export const sections: SectionSchema[] = [
               text("width", L("Width", "רוחב"), ltr),
               text("length", L("Length", "אורך"), ltr),
             ],
+          },
+          {
+            key: "tags",
+            type: "list",
+            label: L("Tags", "תגיות"),
+            itemNoun: L("tag", "תגית"),
+            help: L("Used to suggest related products on the product page.", "משמש להצעת מוצרים דומים בדף המוצר."),
+            of: { type: "text" },
           },
           photos("images", L("Photos", "תמונות")),
         ],
