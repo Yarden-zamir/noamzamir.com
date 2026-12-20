@@ -13,7 +13,7 @@ export default defineApp(({ zones }) =>
     spa: { fallback: "404.html" },
     hostname: zones.includes("noamzamir.com") ? ["noamzamir", "noamzamir.com"] : "noamzamir",
     suggest: { room: "Public apps" },
-    previews: true,
+    previews: { suggest: { room: "Public apps" } },
     uploads: {
       enabled: true,
       maxBytes: 20_000_000,
