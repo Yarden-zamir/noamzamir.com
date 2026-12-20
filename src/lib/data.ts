@@ -1,13 +1,105 @@
-import siteJson from "../data/site.json";
-import pagesJson from "../data/pages.json";
-import galleriesJson from "../data/galleries.json";
-import productsJson from "../data/products.json";
+// Build-time authoritative CMS content loader. Fetches live content from SiteDO (`/_kitshn/data/cms`) via
+// `kitshn-cms/fetch`, with optional `CMS_DRAFT_ID` overlay and `CMS_FIXTURE_FILE` / `CMS_OFFLINE=1` offline support.
+// Imported only by Astro build-time modules (never bundled into client JS).
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { rewriteUploadUrls } from "kitshn-cms/drafts";
+import { fetchLiveCmsContent } from "kitshn-cms/fetch";
+import { mergeStore, type CmsStore } from "kitshn-cms/hydrate";
+import { defaults, sections } from "./cmsConfig";
+import { defaultNav } from "./i18n";
 import type { Category, Gallery, Lang, Pages, Product, Site } from "./types";
 
-export const site: Site = siteJson;
-export const pages: Pages = pagesJson;
-export const galleries: Gallery[] = galleriesJson as Gallery[];
-export const products: Product[] = productsJson;
+const siteOrigin = (process.env.CMS_ORIGIN || "https://noamzamir.com").replace(/\/+$/, "");
+const isPreview = process.env.CMS_PREVIEW === "1" || process.env.GITHUB_EVENT_NAME === "pull_request";
+const draftId = process.env.CMS_DRAFT_ID?.trim() || undefined;
+const fixturePath =
+  process.env.CMS_FIXTURE_FILE?.trim() || (process.env.CMS_OFFLINE === "1" ? ".cms-cache.json" : undefined);
+
+interface LoadedCms {
+  content: CmsStore;
+  manifestRevision: string | null;
+}
+
+async function loadFromFile(filePath: string): Promise<LoadedCms> {
+  const fullPath = resolve(process.cwd(), filePath);
+  let text: string;
+  try {
+    text = await readFile(fullPath, "utf8");
+  } catch (error) {
+    const hint =
+      process.env.CMS_OFFLINE === "1" && !process.env.CMS_FIXTURE_FILE
+        ? " Run `node scripts/cms.mjs pull-cache` first to refresh .cms-cache.json."
+        : "";
+    throw new Error(`[cms] Could not read offline fixture "${fullPath}".${hint}`, { cause: error });
+  }
+  const parsed = JSON.parse(text) as Record<string, unknown>;
+  const rawSections =
+    (parsed.sections && typeof parsed.sections === "object"
+      ? (parsed.sections as CmsStore)
+      : parsed.content && typeof parsed.content === "object"
+        ? (parsed.content as CmsStore)
+        : (parsed as CmsStore)) ?? {};
+  let content = mergeStore(defaults, rawSections);
+  if (isPreview) content = rewriteUploadUrls(content, siteOrigin) as CmsStore;
+  const manifestRevision = typeof parsed.manifestRevision === "string" ? parsed.manifestRevision : null;
+  return { content, manifestRevision };
+}
+
+async function loadCms(): Promise<LoadedCms> {
+  if (fixturePath) return loadFromFile(fixturePath);
+  const res = await fetchLiveCmsContent({
+    siteOrigin,
+    draftId,
+    rewriteUploadsOrigin: isPreview ? siteOrigin : undefined,
+    sections,
+  });
+  return { content: res.content, manifestRevision: res.manifestRevision };
+}
+
+const loaded = await loadCms();
+
+const rawSite = (loaded.content.site ?? {}) as Partial<Site>;
+const rawPages = loaded.content.pages as Pages | undefined;
+const rawGalleries = loaded.content.galleries as { items?: Gallery[] } | Gallery[] | undefined;
+const rawProducts = loaded.content.products as { items?: Product[] } | Product[] | undefined;
+
+if (!rawSite.brand?.nameHe && !rawSite.brand?.nameEn) {
+  throw new Error(
+    `[cms] Missing authoritative "site" content from ${fixturePath ? fixturePath : siteOrigin}. Seed SiteDO or pull a cache with \`node scripts/cms.mjs pull-cache\`.`,
+  );
+}
+if (!rawPages?.home) {
+  throw new Error(
+    `[cms] Missing authoritative "pages" content from ${fixturePath ? fixturePath : siteOrigin}.`,
+  );
+}
+
+export const cmsBuildMeta: { readonly manifestRevision: string | null; readonly isPreview: boolean } = {
+  manifestRevision: loaded.manifestRevision,
+  isPreview,
+};
+
+export const site: Site = {
+  brand: rawSite.brand!,
+  contact: rawSite.contact!,
+  videos: Array.isArray(rawSite.videos) ? rawSite.videos : [],
+  nav: rawSite.nav?.en?.length && rawSite.nav?.he?.length ? rawSite.nav : defaultNav,
+};
+
+export const pages: Pages = rawPages;
+
+export const galleries: Gallery[] = Array.isArray(rawGalleries)
+  ? rawGalleries
+  : Array.isArray(rawGalleries?.items)
+    ? rawGalleries.items
+    : [];
+
+export const products: Product[] = Array.isArray(rawProducts)
+  ? rawProducts
+  : Array.isArray(rawProducts?.items)
+    ? rawProducts.items
+    : [];
 
 export const categories: readonly Category[] = ["projects", "custom-made", "special-projects"];
 
@@ -15,7 +107,7 @@ export function galleriesIn(category: Category): Gallery[] {
   return galleries.filter((g) => g.category === category);
 }
 
-/** The key of a category's intro in pages.json (and in the "pages" content section). */
+/** The key of a category's intro in the "pages" content section. */
 export function categoryKey(category: Category): "projects" | "customMade" | "specialProjects" {
   if (category === "projects") return "projects";
   if (category === "custom-made") return "customMade";
@@ -30,12 +122,12 @@ export function categoryPage(category: Category): Pages["projects"] {
  * The shop's default order, as the original WooCommerce catalogue listed it: by English name, then by id.
  */
 export const productsByDefault: Product[] = [...products].sort(
-  (a, b) => a.en.name.localeCompare(b.en.name, "en") || a.id - b.id,
+  (a, b) => (a.en?.name ?? "").localeCompare(b.en?.name ?? "", "en") || (a.id ?? 0) - (b.id ?? 0),
 );
 
 export function relatedProducts(product: Product, count = 4): Product[] {
-  const tags = new Set(product.tags.map((t) => t.toLowerCase()));
-  const score = (p: Product) => p.tags.filter((t) => tags.has(t.toLowerCase())).length;
+  const tags = new Set((product.tags ?? []).map((t) => t.toLowerCase()));
+  const score = (p: Product) => (p.tags ?? []).filter((t) => tags.has(t.toLowerCase())).length;
   return productsByDefault
     .filter((p) => p.slug !== product.slug)
     .map((p, index) => ({ p, index, s: score(p) }))

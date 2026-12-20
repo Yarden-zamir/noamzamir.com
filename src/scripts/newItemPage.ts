@@ -1,5 +1,6 @@
-// The static build has a page per gallery and product in src/data/. One the owner adds in the Content Studio exists
-// only in the published content, so its address serves the 404 page; this turns that page into the new item's page.
+// The static build has a page per gallery and product present in SiteDO at build time. One the owner adds in the
+// Content Studio (or in a `?draft=` preview) exists only in live/draft content until the next build, so its address
+// serves the 404 page; this turns that page into the new item's page.
 import type { CmsStore } from "kitshn-cms/hydrate";
 import type { Gallery, Lang, Product } from "../lib/types";
 
@@ -33,6 +34,10 @@ export function mountNewItemPage(store: CmsStore): boolean {
 
   const item = list![index]!;
   const title = "name" in item[lang] ? (item as Product)[lang].name : (item as Gallery)[lang].title;
-  document.title = `${title} | ${BRAND[lang]}`;
+  const brand =
+    (lang === "he" ? store.site?.brand?.nameHe : store.site?.brand?.nameEn) ||
+    document.querySelector('meta[property="og:site_name"]')?.getAttribute("content") ||
+    BRAND[lang];
+  document.title = `${title} | ${brand}`;
   return true;
 }

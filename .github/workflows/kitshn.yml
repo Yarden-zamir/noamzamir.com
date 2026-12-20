@@ -12,4 +12,6 @@ permissions:
 jobs:
   kitshn:
     uses: Yarden-zamir/kitshn/.github/workflows/kitshn-deploy.yml@main
+    with:
+      npm-cache: true
     secrets: inherit

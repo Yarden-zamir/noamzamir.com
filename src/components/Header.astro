@@ -2,7 +2,7 @@
 import Flag from "./Flag.astro";
 import Icon from "./Icon.astro";
 import { site } from "../lib/data";
-import { counterpartPath, langs, localePath, t } from "../lib/i18n";
+import { counterpartPath, defaultNav, langs, localePath, t } from "../lib/i18n";
 import type { Lang, Section } from "../lib/types";
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 const { lang, section } = Astro.props;
 const s = t(lang);
 const pathname = Astro.url.pathname;
-const items = site.nav[lang];
+const items = site.nav?.[lang]?.length ? site.nav[lang] : defaultNav[lang];
 const sections: Section[] = [
   "home",
   "about",

@@ -1,9 +1,35 @@
-import type { Lang } from "./types";
+import type { Lang, NavItem } from "./types";
 
 /** Hebrew is the default language: it lives at `/`, English at `/en/`. */
 export const defaultLang: Lang = "he";
 
 export const langs: readonly Lang[] = ["he", "en"];
+
+/** Static site navigation (fallback when the `site` CMS section omits `nav`). */
+export const defaultNav: Record<Lang, NavItem[]> = {
+  en: [
+    { label: "Home", href: "/en/" },
+    { label: "About", href: "/en/about/" },
+    { label: "Projects", href: "/en/projects/" },
+    { label: "Custom Made", href: "/en/custom-made/" },
+    { label: "Special Projects", href: "/en/special-projects/" },
+    { label: "Shop", href: "/en/shop/" },
+    { label: "My Home", href: "/en/my-home/" },
+    { label: "FAQ", href: "/en/faq/" },
+    { label: "Contact", href: "#contact" },
+  ],
+  he: [
+    { label: "בית", href: "/" },
+    { label: "אודות", href: "/about/" },
+    { label: "פרויקטים", href: "/projects/" },
+    { label: "התאמה אישית", href: "/custom-made/" },
+    { label: "פרויקטים מיוחדים", href: "/special-projects/" },
+    { label: "חנות", href: "/shop/" },
+    { label: "הבית על הואדי", href: "/my-home/" },
+    { label: "שאלות ותשובות", href: "/faq/" },
+    { label: "צור קשר", href: "#contact" },
+  ],
+};
 
 export const dir = (lang: Lang): "ltr" | "rtl" => (lang === "he" ? "rtl" : "ltr");
 

@@ -1,0 +1,28 @@
+name: CMS backup
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Export live CMS content and drafts
+        run: node scripts/cms.mjs export cms-backup.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cms-backup
+          path: cms-backup.json
+          retention-days: 90

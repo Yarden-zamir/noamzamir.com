@@ -1,8 +1,7 @@
-// /admin/: the full-page Content Studio and the Messages & Orders inbox from kitshn-cms. Signed-out visitors and
+// /admin/: the full-page Content Studio, Drafts, and Messages & Orders inbox from kitshn-cms. Signed-out visitors and
 // Members without `control` see a sign-in gate; nothing here is readable without the owner's access.
 import { mountCmsStudio } from "kitshn-cms/editor";
 import { cmsBaseConfig } from "../lib/cmsConfig";
-import { site } from "../lib/data";
 import { defaultLang, dir, pathLang } from "../lib/i18n";
 import type { Lang } from "../lib/types";
 
@@ -19,10 +18,12 @@ function studioLang(): Lang {
   return defaultLang;
 }
 
+const container = document.querySelector<HTMLElement>("#studio");
 const lang = studioLang();
+const brand = (lang === "he" ? container?.dataset.brandHe : container?.dataset.brandEn) || undefined;
 document.documentElement.lang = lang;
 document.documentElement.dir = dir(lang);
-if (lang === "en") document.title = `Content Studio | ${site.brand.nameEn}`;
+if (lang === "en" && brand) document.title = `Content Studio | ${brand}`;
+else if (brand) document.title = `סטודיו תוכן | ${brand}`;
 
-const container = document.querySelector<HTMLElement>("#studio");
-if (container) void mountCmsStudio(container, cmsBaseConfig(lang));
+if (container) void mountCmsStudio(container, cmsBaseConfig(lang, brand));

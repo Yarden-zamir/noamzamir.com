@@ -2,6 +2,13 @@
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 
+const isPreview =
+  process.env.CMS_PREVIEW === "1" ||
+  process.env.PUBLIC_CMS_PREVIEW === "1" ||
+  process.env.GITHUB_EVENT_NAME === "pull_request";
+
+if (isPreview) process.env.PUBLIC_CMS_PREVIEW = "1";
+
 export default defineConfig({
   site: "https://noamzamir.com",
   output: "static",
@@ -16,5 +23,8 @@ export default defineConfig({
   vite: {
     // kitshn-cms loads the Active Site client (/_kitshn/sdk.js) at runtime with a dynamic import; nothing bundles it.
     plugins: [tailwindcss()],
+    define: {
+      "import.meta.env.PUBLIC_CMS_PREVIEW": JSON.stringify(isPreview ? "1" : "0"),
+    },
   },
 });

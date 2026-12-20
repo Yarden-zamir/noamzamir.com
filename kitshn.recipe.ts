@@ -1,9 +1,9 @@
 import { defineApp, site } from "kitshn";
 
-// Static Astro site on place-edge (Cloudflare R2 + SiteDO SQLite for inquiries, shop orders and published content).
-// Anonymous visitors hold `view` through the Public apps Room: they read the site and submit contact
-// inquiries or shop order requests. Only signed-in Members with `control` can read or update rows, edit the
-// content (collection `cms`: atomic manifest + immutable section rows) or upload photos, from any page or /admin/.
+// Static Astro site on place-edge (Cloudflare R2 + SiteDO SQLite for inquiries, shop orders and authoritative CMS content).
+// Anonymous visitors hold `view` through the Public apps Room: they read the site, view public drafts (`?draft=<slug>`),
+// and submit contact inquiries or shop order requests. Only signed-in Members with `control` can read or update rows,
+// edit live content (`cms`), edit drafts (`cms_drafts`), review agent submissions (`cms_submissions`) or upload photos.
 export default defineApp(({ zones }) =>
   site({
     build: "npm ci && npm run build",
@@ -25,6 +25,14 @@ export default defineApp(({ zones }) =>
     collections: {
       cms: {
         rules: { read: "view", create: "control", update: "control", delete: "control" },
+      },
+      cms_drafts: {
+        rules: { read: "view", create: "control", update: "control", delete: "control" },
+        indexes: ["id"],
+      },
+      cms_submissions: {
+        rules: { read: "control", create: "control", update: "control", delete: "control" },
+        indexes: ["draftId"],
       },
       inquiries: {
         shape: {

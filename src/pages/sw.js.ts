@@ -1,15 +1,18 @@
 // /sw.js: the service worker that makes public pages open from the device. src/scripts/cmsBoot.ts registers it.
 //
-// It never answers for kitshn: requests to /_kitshn/ (login, logout, data, uploads, live), /admin, other origins,
-// non-GET methods, ranges and event streams go straight to the network, exactly as without a service worker.
+// It never answers for kitshn: requests to /_kitshn/ (login, logout, data, uploads, live), /admin, `?draft=...`,
+// other origins, non-GET methods, ranges and event streams go straight to the network, exactly as without a worker.
 //
 // - /_astro/* (content-hashed bundles) and /images/* (content-hashed photos): cache first, in a cache that
 //   outlives deploys.
-// - Public HTML: the cached copy answers at once while the network refreshes it. Only a plain 200 from this
-//   origin is kept, so redirects (/he/*) and not-found pages are never stored. Owner edits do not depend on it:
-//   kitshn-cms reads the published content on every page load.
-// - Each build has its own page cache. A new build's worker takes over at once and deletes older page caches.
+// - Public HTML without a query string: the cached copy answers at once while the network refreshes it. Only a plain
+//   200 from this origin is kept, so redirects (/he/*) and not-found pages are never stored. Owner edits do not depend
+//   on it: kitshn-cms reads the published content on every page load.
+// - Each build's page cache is keyed deterministically by Git commit SHA + live CMS manifest revision. A new build's
+//   worker takes over at once and deletes older page caches.
+import { execFileSync } from "node:child_process";
 import type { APIRoute } from "astro";
+import { cmsBuildMeta } from "../lib/data";
 
 export const prerender = true;
 
@@ -50,6 +53,7 @@ function worker(version: string, precache: readonly string[]): void {
     url.pathname === "/_kitshn" ||
     url.pathname.startsWith("/admin") ||
     url.pathname === "/sw.js" ||
+    url.searchParams.has("draft") ||
     request.headers.has("range") ||
     (request.headers.get("accept") ?? "").includes("text/event-stream");
   const isHtml = (request: Request) =>
@@ -141,14 +145,26 @@ function worker(version: string, precache: readonly string[]): void {
       event.respondWith(assetFirst(request, event));
       return;
     }
-    // A page with a query string may depend on it: the network answers.
+    // A page with a query string (including `?draft=...` or `?orderby=...`) may depend on it: the network answers.
     if (isHtml(request) && !url.search) event.respondWith(page(request, url, event));
   });
 }
 
+function readGitSha(): string {
+  const fromEnv = process.env.GITHUB_SHA?.trim();
+  if (fromEnv && /^[0-9a-f]{7,40}$/i.test(fromEnv)) return fromEnv.slice(0, 12);
+  try {
+    return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim() || "nogit";
+  } catch {
+    return "nogit";
+  }
+}
+
 export const GET: APIRoute = () => {
-  // Unique per build: each deploy gets a fresh page cache.
-  const version = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  // Deterministic per build: changes whenever either Git commit or live CMS manifest revision changes.
+  const gitSha = readGitSha();
+  const cmsRev = (cmsBuildMeta.manifestRevision ?? "unrev").replace(/[^A-Za-z0-9_-]+/g, "").slice(0, 16) || "unrev";
+  const version = cmsBuildMeta.isPreview ? `${gitSha}-${cmsRev}-preview` : `${gitSha}-${cmsRev}`;
   const body = `"use strict";\nconst VERSION = ${JSON.stringify(version)};\n(${worker.toString()})(VERSION, ${JSON.stringify(PRECACHE)});\n`;
   return new Response(body, { headers: { "Content-Type": "application/javascript; charset=utf-8" } });
 };

@@ -23,7 +23,7 @@ import { site } from "../lib/data";
   </head>
   <body class="min-h-dvh bg-surface">
     <!-- kitshn-cms mounts the Content Studio and the Messages & Orders inbox here (src/scripts/adminStudio.ts). -->
-    <main id="studio" class="min-h-dvh"></main>
+    <main id="studio" class="min-h-dvh" data-brand-he={site.brand.nameHe} data-brand-en={site.brand.nameEn}></main>
     <script>
       import "../scripts/adminStudio";
     </script>

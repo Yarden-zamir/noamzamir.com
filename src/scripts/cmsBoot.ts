@@ -1,6 +1,7 @@
-// The one client entry every public page loads: shared widgets, published content edits, and the owner's editor.
-// Anonymous visitors get the footer's quiet "Owner Login" button; Members with `control` get the toolbar.
-import { hydrateCms, type CmsStore } from "kitshn-cms/hydrate";
+// The one client entry every public page loads: shared widgets, published content edits, drafts, PR preview bridge,
+// and the owner's editor. Anonymous visitors get the footer's quiet "Owner Login" button; Members with `control` get
+// the toolbar.
+import { hydrateCms, type CmsStore, type OnHydrateContext } from "kitshn-cms/hydrate";
 import { initLightbox } from "kitshn-cms/widgets";
 import { cmsBaseConfig } from "../lib/cmsConfig";
 import type { Product, Site } from "../lib/types";
@@ -18,13 +19,19 @@ function updateWhatsAppLinks(contact: Site["contact"] | undefined): void {
 }
 
 const lang = pageLang();
+const siteName = document.querySelector('meta[property="og:site_name"]')?.getAttribute("content") ?? undefined;
+const baseConfig = cmsBaseConfig(lang, siteName);
+
 const config = {
-  ...cmsBaseConfig(lang),
+  ...baseConfig,
   renderGallery,
   renderers,
-  onHydrate(store: CmsStore) {
+  onHydrate(store: CmsStore, ctx: OnHydrateContext) {
     const products = store.products?.items as Product[] | undefined;
-    if (Array.isArray(products)) updateCartCatalog(products, lang);
+    const hasPublishedProducts = Boolean(globalThis.__kitshnCms?.result?.overrides?.products);
+    if (Array.isArray(products) && (products.length > 0 || ctx.reason === "live" || hasPublishedProducts)) {
+      updateCartCatalog(products, lang);
+    }
     updateWhatsAppLinks(store.site?.contact as Site["contact"] | undefined);
   },
 };
@@ -38,10 +45,12 @@ function whenActivated(start: () => void): void {
 
 /**
  * Registers /sw.js (src/pages/sw.js.ts) after the page has loaded and gone idle, then asks it to warm the main
- * pages unless the visitor has Data Saver on. Never on /admin/, and not under `astro dev`.
+ * pages unless the visitor has Data Saver on. Never on /admin/, never in preview builds, and not under `astro dev`.
  */
 function registerServiceWorker(): void {
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator) || location.pathname.startsWith("/admin")) return;
+  if (!import.meta.env.PROD || baseConfig.previewMode || !("serviceWorker" in navigator) || location.pathname.startsWith("/admin")) {
+    return;
+  }
   const saveData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
   // A deploy's new worker takes over while this page is open; it starts with an empty page cache.
   navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -68,9 +77,9 @@ startWidgets();
 whenActivated(() => {
   void (async () => {
     const runtime = await hydrateCms(config);
-    // A gallery or product added in the Studio: its address serves the 404 page until the next build.
+    // A gallery or product added in the Studio (or active draft): its address serves the 404 page until the next build.
     if (mountNewItemPage(runtime.store)) runtime.apply(runtime.store, "load");
-    // The editor is its own chunk: it renders the footer login for visitors and the toolbar for the owner.
+    // The editor is its own chunk: it renders the footer login for visitors, preview banner on PR previews, and the toolbar for the owner.
     const { initCmsEditor } = await import("kitshn-cms/editor");
     await initCmsEditor(config);
   })();

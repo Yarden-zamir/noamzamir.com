@@ -1,19 +1,9 @@
-// The content editor's schema. The data files in src/data/ are the defaults; the owner's published edits live in
-// kitshn KV (`cms-sec-<section id>`) and patch the pages after load. Every field here edits something a visitor sees.
+// The content editor's schema. SiteDO (`cms` + `cms_drafts` + `cms_submissions`) is the single authoritative source of
+// truth; no site copy is baked into Git or client JS. Every field here edits something a visitor sees.
+import { createEmptyStore } from "kitshn-cms/fetch";
 import type { CollectionSchema, FieldSchema, Label, SectionSchema } from "kitshn-cms/schema";
-import { galleries, pages, products, site } from "./data";
 import { dir, langs, localePath } from "./i18n";
-import type { Lang } from "./types";
-
-/** Section data as the pages read it: `site`, `pages`, `galleries.items` and `products.items`. */
-export const defaults = {
-  site: { brand: site.brand, contact: site.contact, videos: site.videos },
-  pages,
-  galleries: { items: galleries },
-  products: { items: products },
-};
-
-export type CmsStore = typeof defaults;
+import type { Lang, Product } from "./types";
 
 const L = (en: string, he: string): Label => ({ en, he });
 
@@ -285,18 +275,21 @@ export const sections: SectionSchema[] = [
         itemLabel: "{locale}.name",
         itemImage: "images[0]",
         uniqueKey: "slug",
-        defaultItem: () => ({
-          slug: `product-${Date.now().toString(36)}`,
-          priceIls: 0,
-          regularPriceIls: 0,
-          onSale: false,
-          inStock: true,
-          specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
-          tags: [],
-          images: [],
-          en: { name: "New product", shipping: products[0]?.en.shipping ?? "", leadTime: products[0]?.en.leadTime ?? "", description: [] },
-          he: { name: "מוצר חדש", shipping: products[0]?.he.shipping ?? "", leadTime: products[0]?.he.leadTime ?? "", description: [] },
-        }),
+        defaultItem: () => {
+          const sample = (globalThis as { __kitshnCms?: { store?: { products?: { items?: Product[] } } } }).__kitshnCms?.store?.products?.items?.[0];
+          return {
+            slug: `product-${Date.now().toString(36)}`,
+            priceIls: 0,
+            regularPriceIls: 0,
+            onSale: false,
+            inStock: true,
+            specs: { woodEn: "", woodHe: "", height: "", width: "", length: "" },
+            tags: [],
+            images: [],
+            en: { name: "New product", shipping: sample?.en?.shipping ?? "", leadTime: sample?.en?.leadTime ?? "", description: [] },
+            he: { name: "מוצר חדש", shipping: sample?.he?.shipping ?? "", leadTime: sample?.he?.leadTime ?? "", description: [] },
+          };
+        },
         fields: [
           text("slug", L("Slug", "מזהה בכתובת"), {
             ...ltr,
@@ -387,17 +380,49 @@ export const collections: CollectionSchema[] = [
   },
 ];
 
+/** Empty structural defaults derived solely from `sections`; no site copy is stored in Git or client JS. */
+export const defaults = createEmptyStore(sections, { locales: [...langs] });
+
+export type CmsStore = typeof defaults;
+
+export const PRODUCTION_ADMIN_URL = "https://noamzamir.com/admin/";
+
+export const TRUSTED_PREVIEW_ORIGINS = [
+  "https://noamzamir.com",
+  "https://noamzamir.yarden-zamir.com",
+  "http://127.0.0.1:4321",
+  "http://localhost:4321",
+] as const;
+
+export function isPreviewMode(): boolean {
+  if (import.meta.env.PUBLIC_CMS_PREVIEW === "1") return true;
+  if (typeof location !== "undefined" && (/^pr-\d+-/.test(location.hostname) || /-pr-\d+\./.test(location.hostname))) {
+    return true;
+  }
+  return false;
+}
+
 /** The editor configuration shared by every page and /admin/. */
-export function cmsBaseConfig(lang: Lang) {
+export function cmsBaseConfig(lang: Lang, siteName?: string) {
   return {
-    siteName: lang === "he" ? site.brand.nameHe : site.brand.nameEn,
+    ...(siteName ? { siteName } : {}),
     locale: lang,
     dir: dir(lang),
     locales: [...langs],
     defaults,
     sections,
     collections,
+    authoritative: true as const,
     storage: { kind: "collection", collection: "cms" } as const,
+    drafts: {
+      collection: "cms_drafts",
+      submissionsCollection: "cms_submissions",
+      param: "draft",
+      schemaVersion: 1,
+    } as const,
+    trustedPreviewOrigins: TRUSTED_PREVIEW_ORIGINS,
+    productionAdminUrl: PRODUCTION_ADMIN_URL,
+    previewMode: isPreviewMode(),
     live: false,
     adminPath: "/admin/",
     siteUrl: localePath("/", lang),
