@@ -17,7 +17,7 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
-    "kitshn-cms": "github:Yarden-zamir/kitshn-cms#20da3a2b6d9635edbbbdd1eba535d11ae0a04604",
+    "kitshn-cms": "github:Yarden-zamir/kitshn-cms#042b171a4a3141871e742957bc2b8b01a8de66e3",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

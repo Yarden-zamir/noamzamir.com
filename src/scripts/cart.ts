@@ -121,9 +121,15 @@ export function initCart(): void {
   const submit = dialog.querySelector<HTMLButtonElement>("[data-order-submit]")!;
   const whatsapp = dialog.querySelector<HTMLAnchorElement>("[data-order-whatsapp]")!;
 
-  // The published number, once kitshn-cms has loaded it; the page's own number before that.
-  const whatsappNumber = () =>
-    String(globalThis.__kitshnCms?.store?.site?.contact?.whatsappNumber ?? dialog.dataset.whatsapp ?? "").replace(/\D/g, "");
+  // The published number once kitshn-cms has loaded it, else the page's own number. When the built manifest matched,
+  // kitshn-cms fetched no sections and its store stays empty, so the server-rendered number is authoritative.
+  const whatsappNumber = () => {
+    const runtime = globalThis.__kitshnCms;
+    const builtMatch = runtime?.builtMatch === true || runtime?.result?.builtMatch === true;
+    const liveNum = builtMatch ? undefined : runtime?.store?.site?.contact?.whatsappNumber;
+    const live = liveNum == null ? "" : String(liveNum).replace(/\D/g, "");
+    return live || String(dialog.dataset.whatsapp ?? "").replace(/\D/g, "");
+  };
 
   const items = (): OrderItem[] =>
     lines().flatMap((l) => {

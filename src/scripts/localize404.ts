@@ -118,8 +118,9 @@ export function localize404Chrome(): void {
   localized = true;
 
   const lang = pathLang(location.pathname);
-  const heHref = counterpartPath(location.pathname, "he");
-  const enHref = counterpartPath(location.pathname, "en");
+  // The 404 path is visitor-controlled: only a root-relative same-site href may reach the flags.
+  const heHref = sanitizeUrl(counterpartPath(location.pathname, "he")) ?? "/";
+  const enHref = sanitizeUrl(counterpartPath(location.pathname, "en")) ?? "/en/";
 
   // Always rewrite flag switcher links from the real pathname (built 404.html has /404/ and /en/404/).
   for (const a of document.querySelectorAll<HTMLAnchorElement>("header a[hreflang], #mobile-menu a[hreflang]")) {

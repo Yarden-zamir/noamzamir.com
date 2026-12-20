@@ -37,9 +37,11 @@ const fallbackImage = pages.home.slides[0]?.src || site.brand.logo.src || "/favi
 const ogImage = new URL(image || fallbackImage, origin).href;
 const isHome = basePath(Astro.url.pathname) === "/";
 const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}…` : description;
+// Only a complete, draft-free build may let clients skip section fetches (`live.builtManifest` is null otherwise).
+const builtManifest = cmsBuildMeta.builtManifest;
 const builtManifestJson =
-  !isPreviewBuild && cmsBuildMeta.manifest && Object.keys(cmsBuildMeta.manifest.sections ?? {}).length > 0
-    ? JSON.stringify(cmsBuildMeta.manifest)
+  !isPreviewBuild && builtManifest && Object.keys(builtManifest.sections ?? {}).length > 0
+    ? JSON.stringify(builtManifest)
     : null;
 const googleFontsHref =
   "https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Montserrat:wght@400;500;600;700&display=swap";

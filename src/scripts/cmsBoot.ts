@@ -1,5 +1,5 @@
 // The one client entry every public page loads: shared widgets, published content edits, drafts, PR preview bridge,
-// and lazy-loaded owner editor + Studio CSS. Anonymous visitors get a lightweight `/admin/` link in the footer with
+// and lazy-loaded owner editor + Studio CSS. Anonymous visitors get a lightweight login link in the footer with
 // 0 bytes of editor JS or Studio CSS; Members with `control` (or `?draft=` / PR previews) dynamically load the editor.
 import { getMe } from "kitshn-cms/client";
 import { getActiveDraftId } from "kitshn-cms/drafts";
@@ -30,25 +30,110 @@ const baseConfig = cmsBaseConfig(lang, siteName);
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+const STUDIO_CSS_TIMEOUT_MS = 10_000;
+
 let studioStylesPromise: Promise<void> | null = null;
 
-/** Injects the full kitshn-cms Studio/editor stylesheet on demand so anonymous visitors never download it. */
+/** Appends one Studio stylesheet `<link>`; resolves on load, rejects (and removes it) on error or after the timeout. */
+function appendStudioStylesheet(href: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.setAttribute("data-kcms-studio-css", "");
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) {
+        link.remove();
+        reject(error);
+      } else {
+        link.setAttribute("data-kcms-studio-css", "loaded");
+        resolve();
+      }
+    };
+    const timer = window.setTimeout(
+      () => finish(new Error(`timed out after ${STUDIO_CSS_TIMEOUT_MS} ms`)),
+      STUDIO_CSS_TIMEOUT_MS,
+    );
+    link.onload = () => finish();
+    link.onerror = () => finish(new Error("network error"));
+    document.head.append(link);
+  });
+}
+
+/**
+ * Injects the full kitshn-cms Studio/editor stylesheet on demand so anonymous visitors never download it. Retries once
+ * with a cache-busting query and rejects if that also fails, so callers never mount an unstyled Studio.
+ */
 function loadStudioStyles(): Promise<void> {
   if (studioStylesPromise) return studioStylesPromise;
-  if (document.querySelector("link[data-kcms-studio-css]")) {
+  if (document.querySelector('link[data-kcms-studio-css="loaded"]')) {
     studioStylesPromise = Promise.resolve();
     return studioStylesPromise;
   }
-  studioStylesPromise = new Promise<void>((resolve) => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = studioStylesUrl;
-    link.setAttribute("data-kcms-studio-css", "");
-    link.onload = () => resolve();
-    link.onerror = () => resolve();
-    document.head.append(link);
-  });
+  studioStylesPromise = appendStudioStylesheet(studioStylesUrl)
+    .catch(() => {
+      const retryUrl = new URL(studioStylesUrl, location.href);
+      retryUrl.searchParams.set("kcms_retry", String(Date.now()));
+      return appendStudioStylesheet(retryUrl.href);
+    })
+    .catch((error: unknown) => {
+      studioStylesPromise = null;
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`[noamzamir] Studio stylesheet failed to load (${reason}); the editor was not started.`);
+    });
   return studioStylesPromise;
+}
+
+/** A small fixed notice asking the owner to reload when the editor could not start. Idempotent. */
+function showEditorReloadNotice(currentLang: Lang): void {
+  if (document.querySelector("[data-kcms-reload-notice]")) return;
+  const he = currentLang === "he";
+  const notice = document.createElement("div");
+  notice.setAttribute("data-kcms-reload-notice", "");
+  notice.setAttribute("role", "status");
+  notice.dir = he ? "rtl" : "ltr";
+  notice.style.cssText = [
+    "position:fixed",
+    "inset-block-end:12px",
+    "inset-inline-start:12px",
+    "z-index:2147483000",
+    "display:flex",
+    "align-items:center",
+    "gap:8px",
+    "max-width:calc(100vw - 24px)",
+    "padding:6px 8px 6px 12px",
+    "border-radius:8px",
+    "background:#1f1f1f",
+    "color:#fff",
+    "font:500 13px/1.3 system-ui,sans-serif",
+    "box-shadow:0 2px 10px rgb(0 0 0 / 0.25)",
+  ].join(";");
+  const text = document.createElement("span");
+  text.textContent = he ? "עורך התוכן לא נטען." : "The editor could not load.";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = he ? "טעינה מחדש" : "Reload";
+  button.style.cssText =
+    "appearance:none;border:0;border-radius:6px;padding:4px 10px;background:#fff;color:#1f1f1f;font:inherit;cursor:pointer";
+  button.addEventListener("click", () => location.reload());
+  notice.append(text, button);
+  document.body.append(notice);
+}
+
+/** Loads the Studio stylesheet and editor module, or logs the failure and shows the reload notice. */
+async function loadEditor(): Promise<typeof import("kitshn-cms/editor") | null> {
+  try {
+    const [, editor] = await Promise.all([loadStudioStyles(), import("kitshn-cms/editor")]);
+    return editor;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error, error);
+    showEditorReloadNotice(lang);
+    return null;
+  }
 }
 
 /** Reads the build-time CMS manifest emitted by BaseLayout, except on 404.astro where dynamic mounting needs live sections. */
@@ -82,12 +167,22 @@ function isEmbeddedStudioPreview(): boolean {
   return false;
 }
 
-/** Renders a lightweight localized `/admin/` link in `[data-cms-auth-slot]` with 0 bytes of editor JS or Studio CSS. */
+/** The kitshn login URL that returns to this page, as `sdk.login()` builds it. */
+function loginHref(): string {
+  return `/_kitshn/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
+}
+
+/**
+ * Renders a lightweight localized login link in `[data-cms-auth-slot]` with 0 bytes of editor JS or Studio CSS. Signing
+ * in returns the owner to the page they were viewing, where the editor then loads.
+ */
 function renderLightweightAuthSlots(currentLang: Lang): void {
   const label = currentLang === "he" ? "כניסת מנהל" : "Owner Login";
   for (const slot of document.querySelectorAll("[data-cms-auth-slot]")) {
     const link = document.createElement("a");
-    link.href = "/admin/";
+    link.href = loginHref();
+    // The hash can change after render (gallery anchors); read the current page when the link is used.
+    link.addEventListener("click", () => link.setAttribute("href", loginHref()));
     link.className = "kcms-auth-btn";
     link.setAttribute("data-astro-prefetch", "false");
     link.setAttribute("data-no-prerender", "");
@@ -232,16 +327,12 @@ const config = {
       applyCmsToDom(store, { ...ctx.config, onHydrate: undefined }, mounted, ctx.reason);
     }
 
+    // A cached paint may hold only default (empty) products, so an empty list here never clears the catalog. Editor
+    // previews and live refreshes carry the real list. `syncCartAfterHydrate` covers a published empty list on load.
     const products = store.products?.items as Product[] | undefined;
-    const isBuiltMatch = Boolean(globalThis.__kitshnCms?.result?.builtMatch);
-    const hasPublishedProducts =
-      !isBuiltMatch &&
-      (Boolean(globalThis.__kitshnCms?.result?.overrides?.products) ||
-        Boolean(globalThis.__kitshnCms?.draft?.sections?.products));
     if (
-      !isBuiltMatch &&
       Array.isArray(products) &&
-      (products.length > 0 || ctx.reason === "preview" || hasPublishedProducts)
+      (products.length > 0 || ctx.reason === "preview" || (ctx.reason === "live" && productsPublished(globalThis.__kitshnCms)))
     ) {
       updateCartCatalog(products, lang);
     }
@@ -252,12 +343,17 @@ const config = {
   },
 };
 
+/** True when the runtime read real products (published or drafted), not the build fast path or defaults. */
+function productsPublished(runtime: HydrateRuntime | undefined): boolean {
+  if (!runtime || runtime.builtMatch || runtime.result.builtMatch) return false;
+  return runtime.result.overrides?.products !== undefined || runtime.draft?.sections?.products !== undefined;
+}
+
+/** Syncs the cart catalog with live products after the first hydrate, including an empty list when all were deleted. */
 function syncCartAfterHydrate(runtime: HydrateRuntime): void {
-  if (runtime.result.builtMatch) return;
-  if (runtime.result.overrides?.products !== undefined || runtime.draft?.sections?.products !== undefined) {
-    const liveProducts = runtime.store.products?.items as Product[] | undefined;
-    if (Array.isArray(liveProducts) && liveProducts.length > 0) updateCartCatalog(liveProducts, lang);
-  }
+  if (!productsPublished(runtime)) return;
+  const liveProducts = runtime.store.products?.items as Product[] | undefined;
+  if (Array.isArray(liveProducts)) updateCartCatalog(liveProducts, lang);
 }
 
 /** Runs `start` once the page is shown: at once, or when a page Chrome prerendered on hover becomes the visible page. */
@@ -319,13 +415,9 @@ startWidgets();
 whenActivated(() => {
   void (async () => {
     if (hasDraft || previewMode) {
-      const [runtime, , { initCmsEditor }] = await Promise.all([
-        hydrateCms(config),
-        loadStudioStyles(),
-        import("kitshn-cms/editor"),
-      ]);
+      const [runtime, editor] = await Promise.all([hydrateCms(config), loadEditor()]);
       syncCartAfterHydrate(runtime);
-      await initCmsEditor(config);
+      if (editor) await editor.initCmsEditor(config);
       return;
     }
 
@@ -336,12 +428,10 @@ whenActivated(() => {
     syncCartAfterHydrate(runtime);
 
     if (!embedded && me.signedIn && me.canControl) {
-      const [, { initCmsEditor }] = await Promise.all([
-        loadStudioStyles(),
-        import("kitshn-cms/editor"),
-      ]);
+      const editor = await loadEditor();
+      if (!editor) return;
       for (const slot of document.querySelectorAll("[data-cms-auth-slot]")) slot.replaceChildren();
-      await initCmsEditor(config);
+      await editor.initCmsEditor(config);
     }
   })();
   registerServiceWorker(hasDraft || hasDraftQuery);

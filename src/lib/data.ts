@@ -19,6 +19,8 @@ const fixturePath =
 interface LoadedCms {
   content: CmsStore;
   manifest: CmsManifest | null;
+  /** Safe to embed as `config.builtManifest`: null when a section was missing or a draft was overlaid. */
+  builtManifest: CmsManifest | null;
   manifestRevision: string | null;
 }
 
@@ -45,7 +47,11 @@ async function loadFromFile(filePath: string): Promise<LoadedCms> {
   if (isPreview) content = rewriteUploadUrls(content, siteOrigin) as CmsStore;
   const manifest = parsed.manifest && typeof parsed.manifest === "object" ? normalizeManifest(parsed.manifest) : null;
   const manifestRevision = typeof parsed.manifestRevision === "string" ? parsed.manifestRevision : null;
-  return { content, manifest, manifestRevision };
+  // A fixture matches its manifest only when every section the manifest names is present.
+  const names = manifest ? Object.keys(manifest.sections ?? {}) : [];
+  const complete = names.length > 0 && names.every((name) => rawSections[name] !== undefined);
+  const builtManifest = complete && !draftId ? manifest : null;
+  return { content, manifest, builtManifest, manifestRevision };
 }
 
 async function loadCms(): Promise<LoadedCms> {
@@ -57,7 +63,12 @@ async function loadCms(): Promise<LoadedCms> {
     defaults,
     sections,
   });
-  return { content: res.content, manifest: draftId ? null : res.manifest, manifestRevision: res.manifestRevision };
+  return {
+    content: res.content,
+    manifest: draftId ? null : res.manifest,
+    builtManifest: res.builtManifest,
+    manifestRevision: res.manifestRevision,
+  };
 }
 
 const loaded = await loadCms();
@@ -80,10 +91,13 @@ if (!rawPages?.home) {
 
 export const cmsBuildMeta: {
   readonly manifest: CmsManifest | null;
+  /** Null after a partial fetch or a draft overlay, so clients never skip a live fetch they need. */
+  readonly builtManifest: CmsManifest | null;
   readonly manifestRevision: string | null;
   readonly isPreview: boolean;
 } = {
   manifest: loaded.manifest,
+  builtManifest: loaded.builtManifest,
   manifestRevision: loaded.manifestRevision,
   isPreview,
 };

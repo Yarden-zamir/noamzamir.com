@@ -45,11 +45,17 @@ export function pathLang(pathname: string): Lang {
   return pathname === "/en" || pathname.startsWith("/en/") ? "en" : defaultLang;
 }
 
-/** The Hebrew (default) path of any page path: `/en/about/` → `/about/`. */
+/** Collapses leading slashes and backslashes to one `/`, so a path can never become protocol-relative (`//host`). */
+function rootRelative(path: string): string {
+  return path.replace(/^[/\\]+/, "/");
+}
+
+/** The Hebrew (default) path of any page path: `/en/about/` → `/about/`; `/en//evil.example/` → `/evil.example/`. */
 export function basePath(pathname: string): string {
-  const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  const slashed = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  const path = rootRelative(slashed);
   if (path === "/en/") return "/";
-  return path.startsWith("/en/") ? path.slice(3) : path;
+  return rootRelative(path.startsWith("/en/") ? path.slice(3) : path);
 }
 
 /** The same page in the other language. */
@@ -131,15 +137,21 @@ export function deriveWhatsappHref(whatsappNumber?: string, whatsappHref?: strin
   return /^https?:\/\//i.test(explicit) ? explicit : "";
 }
 
-/** True only when a product is on sale, has a strictly higher regular price, and is in stock. */
+/** A positive finite price, or null for a missing, blank or invalid one (`Number(null)` and `Number("")` are 0). */
+function positivePrice(value: unknown): number | null {
+  if (value == null || (typeof value === "string" && value.trim() === "")) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** True only when an in-stock product is on sale with a real price and a strictly higher regular price. */
 export function isProductOnSale(
   product: Pick<Product, "onSale" | "priceIls" | "regularPriceIls"> & { inStock?: boolean },
 ): boolean {
-  return (
-    Boolean(product.onSale) &&
-    Number(product.regularPriceIls) > Number(product.priceIls) &&
-    product.inStock !== false
-  );
+  if (!product.onSale || product.inStock === false) return false;
+  const price = positivePrice(product.priceIls);
+  const regular = positivePrice(product.regularPriceIls);
+  return price !== null && regular !== null && regular > price;
 }
 
 /** Resolves a photo alt (plain string or `{ he, en }` record) to the requested language. */
