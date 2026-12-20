@@ -22,7 +22,9 @@ interface Props {
   preloadImage?: string;
 }
 
-const { lang, title, description, section, image, noindex = false, preloadImage } = Astro.props;
+const { lang, title, description, section, image, noindex: explicitNoindex = false, preloadImage } = Astro.props;
+const isPreviewBuild = process.env.CMS_PREVIEW === "1" || process.env.GITHUB_EVENT_NAME === "pull_request";
+const noindex = explicitNoindex || isPreviewBuild;
 const s = t(lang);
 const brand = lang === "he" ? site.brand.nameHe : site.brand.nameEn;
 const tagline = lang === "he" ? site.brand.taglineHe : site.brand.taglineEn;
