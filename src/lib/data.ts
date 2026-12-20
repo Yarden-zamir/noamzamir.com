@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { rewriteUploadUrls } from "kitshn-cms/drafts";
 import { fetchLiveCmsContent } from "kitshn-cms/fetch";
-import { mergeStore, sanitizeUrl, type CmsStore } from "kitshn-cms/hydrate";
+import { mergeStore, normalizeManifest, sanitizeUrl, type CmsManifest, type CmsStore } from "kitshn-cms/hydrate";
 import { defaults, sections } from "./cmsConfig";
 import { defaultNav, deriveEmailHref, derivePhoneHref, deriveWhatsappHref, t } from "./i18n";
 import type { Category, Gallery, Lang, Pages, Product, ShopCopy, Site } from "./types";
@@ -18,6 +18,7 @@ const fixturePath =
 
 interface LoadedCms {
   content: CmsStore;
+  manifest: CmsManifest | null;
   manifestRevision: string | null;
 }
 
@@ -42,8 +43,9 @@ async function loadFromFile(filePath: string): Promise<LoadedCms> {
         : (parsed as CmsStore)) ?? {};
   let content = mergeStore(defaults, rawSections);
   if (isPreview) content = rewriteUploadUrls(content, siteOrigin) as CmsStore;
+  const manifest = parsed.manifest && typeof parsed.manifest === "object" ? normalizeManifest(parsed.manifest) : null;
   const manifestRevision = typeof parsed.manifestRevision === "string" ? parsed.manifestRevision : null;
-  return { content, manifestRevision };
+  return { content, manifest, manifestRevision };
 }
 
 async function loadCms(): Promise<LoadedCms> {
@@ -55,7 +57,7 @@ async function loadCms(): Promise<LoadedCms> {
     defaults,
     sections,
   });
-  return { content: res.content, manifestRevision: res.manifestRevision };
+  return { content: res.content, manifest: draftId ? null : res.manifest, manifestRevision: res.manifestRevision };
 }
 
 const loaded = await loadCms();
@@ -76,7 +78,12 @@ if (!rawPages?.home) {
   );
 }
 
-export const cmsBuildMeta: { readonly manifestRevision: string | null; readonly isPreview: boolean } = {
+export const cmsBuildMeta: {
+  readonly manifest: CmsManifest | null;
+  readonly manifestRevision: string | null;
+  readonly isPreview: boolean;
+} = {
+  manifest: loaded.manifest,
   manifestRevision: loaded.manifestRevision,
   isPreview,
 };

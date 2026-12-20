@@ -33,7 +33,8 @@ const rtl = lang === "he";
           aria-hidden={i === 0 ? undefined : "true"}
         >
           <img
-            src={slide.src}
+            src={i === 0 ? slide.src : undefined}
+            data-src={i > 0 ? slide.src : undefined}
             width={slide.width}
             height={slide.height}
             alt={photoAlt(slide.alt, lang)}

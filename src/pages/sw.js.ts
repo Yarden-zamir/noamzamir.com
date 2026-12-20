@@ -54,7 +54,7 @@ function worker(version: string, precache: readonly string[]): void {
   const sw = self as unknown as WorkerScope;
   const PAGES = `noam-pages-${version}`;
   const ASSETS = "noam-assets-v1";
-  const BATCH = 2;
+  const BATCH = 1;
 
   const isAsset = (path: string) => path.startsWith("/_astro/") || path.startsWith("/images/");
   const bypass = (request: Request, url: URL) =>

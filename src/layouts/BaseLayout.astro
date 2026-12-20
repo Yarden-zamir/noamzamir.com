@@ -1,12 +1,12 @@
 ---
-import "kitshn-cms/styles.css";
+import "kitshn-cms/widgets.css";
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Videos from "../components/Videos.astro";
 import ContactFooter from "../components/ContactFooter.astro";
 import CartDrawer from "../components/CartDrawer.astro";
 import PrefetchGuard from "../components/PrefetchGuard.astro";
-import { pages, site } from "../lib/data";
+import { cmsBuildMeta, pages, site } from "../lib/data";
 import { basePath, counterpartPath, dir, t } from "../lib/i18n";
 import type { Lang, Section } from "../lib/types";
 
@@ -37,6 +37,12 @@ const fallbackImage = pages.home.slides[0]?.src || site.brand.logo.src || "/favi
 const ogImage = new URL(image || fallbackImage, origin).href;
 const isHome = basePath(Astro.url.pathname) === "/";
 const desc = description.length > 200 ? `${description.slice(0, 197).trimEnd()}…` : description;
+const builtManifestJson =
+  !isPreviewBuild && cmsBuildMeta.manifest && Object.keys(cmsBuildMeta.manifest.sections ?? {}).length > 0
+    ? JSON.stringify(cmsBuildMeta.manifest)
+    : null;
+const googleFontsHref =
+  "https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Montserrat:wght@400;500;600;700&display=swap";
 
 // Chrome and Edge prerender a public page when the pointer rests on its link, and prefetch it on pointer down.
 // Never /admin or /_kitshn/ (editor, login, uploads), downloads, or links marked `data-no-prerender`.
@@ -69,6 +75,7 @@ const speculationRules = Astro.url.pathname.startsWith("/admin")
     <link rel="alternate" hreflang="he" href={heUrl} />
     <link rel="alternate" hreflang="x-default" href={heUrl} />
     <meta name="theme-color" content="#5F0F40" />
+    {builtManifestJson && <meta name="kcms-built-manifest" content={builtManifestJson} />}
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
 
@@ -85,10 +92,9 @@ const speculationRules = Astro.url.pathname.startsWith("/admin")
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Montserrat:wght@400;500;600;700&display=swap"
-    />
+    <link rel="preload" as="style" href={googleFontsHref} />
+    <link rel="stylesheet" href={googleFontsHref} media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href={googleFontsHref} /></noscript>
     {speculationRules && <script type="speculationrules" is:inline set:html={speculationRules} />}
     {
       isHome && lang === "he" && (

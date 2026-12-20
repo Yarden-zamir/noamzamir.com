@@ -224,9 +224,23 @@ function renderHero(el: Element, photos: Photo[]): void {
       node.classList.toggle("is-active", i === 0);
       node.setAttribute("aria-label", `${i + 1} / ${slides.length}`);
       const img = node.querySelector("img");
-      setPhoto(img, { ...photo, src }, photoAlt(photo.alt, lang));
-      img?.setAttribute("loading", i === 0 ? "eager" : "lazy");
-      img?.setAttribute("fetchpriority", i === 0 ? "high" : "low");
+      if (img) {
+        if (i === 0) {
+          img.removeAttribute("data-src");
+          setPhoto(img, { ...photo, src }, photoAlt(photo.alt, lang));
+        } else {
+          img.removeAttribute("src");
+          img.setAttribute("data-src", src);
+          img.setAttribute("alt", photoAlt(photo.alt, lang));
+          if (photo.width) img.setAttribute("width", String(photo.width));
+          else img.removeAttribute("width");
+          if (photo.height) img.setAttribute("height", String(photo.height));
+          else img.removeAttribute("height");
+        }
+        img.setAttribute("loading", i === 0 ? "eager" : "lazy");
+        img.setAttribute("fetchpriority", i === 0 ? "high" : "low");
+        img.setAttribute("decoding", i === 0 ? "sync" : "async");
+      }
       return node;
     }),
   );
