@@ -58,11 +58,11 @@ const catalog = products.map((p) => ({
         <form class="mt-3 grid gap-2.5" data-order-form novalidate>
           <label>
             <span class="sr-only">{s.name} ({s.required})</span>
-            <input class="field" name="name" required maxlength="120" autocomplete="name" placeholder={`${s.name}*`} />
+            <input class="field" name="name" required maxlength="120" autocomplete="name" placeholder={`${s.name}*`} aria-describedby="order-status" />
           </label>
           <label>
             <span class="sr-only">{s.email} ({s.required})</span>
-            <input class="field" name="email" type="email" required maxlength="200" autocomplete="email" placeholder={`${s.email}*`} dir="auto" />
+            <input class="field" name="email" type="email" required maxlength="200" autocomplete="email" placeholder={`${s.email}*`} dir="auto" aria-describedby="order-status" />
           </label>
           <label>
             <span class="sr-only">{s.phone}</span>
@@ -72,12 +72,13 @@ const catalog = products.map((p) => ({
             <span class="sr-only">{s.shippingNotes}</span>
             <textarea class="field resize-y" name="shippingNotes" rows="2" maxlength="1500" placeholder={s.shippingNotes}></textarea>
           </label>
-          <button type="submit" class="btn btn-teal mt-1 w-full rounded-md py-3 font-bold" data-order-submit>{s.placeOrder}</button>
+          <!-- Right above the button, so a phone shows the problem where the visitor tapped. -->
+          <p id="order-status" class="text-center text-sm font-semibold" role="status" aria-live="polite" data-order-status></p>
+          <button type="submit" class="btn btn-teal w-full rounded-md py-3 font-bold" data-order-submit>{s.placeOrder}</button>
           <a class="btn btn-whatsapp w-full rounded-md py-3" target="_blank" rel="noopener" data-order-whatsapp>
             <Icon name="whatsapp" size={18} />
             <span data-order-whatsapp-text>{s.orderWhatsapp}</span>
           </a>
-          <p class="min-h-5 text-center text-sm font-semibold" role="status" aria-live="polite" data-order-status></p>
         </form>
       </div>
       <p data-order-done hidden class="mt-6 rounded-xl bg-teal/10 p-4 text-center font-semibold text-teal-dark" role="status"></p>

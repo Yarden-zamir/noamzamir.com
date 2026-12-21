@@ -15,7 +15,7 @@ import {
 import { initLightbox } from "kitshn-cms/widgets";
 import studioStylesUrl from "kitshn-cms/styles.css?url";
 import { cmsBaseConfig } from "../lib/cmsConfig";
-import { deriveEmailHref, derivePhoneHref, deriveWhatsappHref, formatIls, localePath, t } from "../lib/i18n";
+import { deriveEmailHref, derivePhoneHref, deriveWhatsappHref, formatIls, localePath, phoneDisplayPlus, t } from "../lib/i18n";
 import type { Gallery, Lang, Product, Site } from "../lib/types";
 import { updateCartCatalog } from "./cart";
 import { pageLang, renderGallery, renderers, startWidgets, syncProductSpecsUI, syncProductStockUI } from "./cmsRender";
@@ -227,6 +227,12 @@ function syncContactLinks(contact: Site["contact"] | undefined): void {
     }
   };
   applySafe("a[data-contact-phone]", derivePhoneHref(contact.phoneDisplay, contact.phoneHref));
+  // `972-50-...` reads as `+972-50-...`. The "+" sits outside the edited text, so it never enters `phoneDisplay`. An
+  // empty (default) number leaves the built page as it is.
+  if (typeof contact.phoneDisplay === "string" && contact.phoneDisplay.trim()) {
+    const hide = !phoneDisplayPlus(contact.phoneDisplay);
+    for (const el of document.querySelectorAll<HTMLElement>("[data-phone-plus]")) el.hidden = hide;
+  }
   applySafe("a[data-contact-email]", deriveEmailHref(contact.email, contact.emailHref));
   applySafe("a[data-contact-whatsapp]", deriveWhatsappHref(contact.whatsappNumber, contact.whatsappHref));
 }

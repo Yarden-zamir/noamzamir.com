@@ -276,6 +276,14 @@ export function initCart(): void {
     if (event.persisted) resync();
   });
 
+  // Typing into a flagged field clears its flag, and the message once no field is flagged.
+  form.addEventListener("input", (event) => {
+    const field = event.target as HTMLElement;
+    if (field.getAttribute("aria-invalid") !== "true") return;
+    field.setAttribute("aria-invalid", "false");
+    if (!form.querySelector('[aria-invalid="true"]') && status.textContent === strings.invalidOrder) status.textContent = "";
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const current = items();
@@ -287,7 +295,7 @@ export function initCart(): void {
       (form.elements.namedItem(name) as HTMLElement | null)?.setAttribute("aria-invalid", String(invalid.includes(name)));
     }
     if (invalid.length) {
-      status.className = "min-h-5 text-center text-sm font-semibold text-orange";
+      status.className = "text-center text-sm font-semibold text-orange";
       status.textContent = strings.invalidOrder;
       (form.elements.namedItem(invalid[0]!) as HTMLElement | null)?.focus();
       return;
@@ -315,7 +323,7 @@ export function initCart(): void {
       render();
       return;
     }
-    status.className = "min-h-5 text-center text-sm font-semibold text-orange";
+    status.className = "text-center text-sm font-semibold text-orange";
     if (result.reason === "unavailable") status.textContent = `${strings.offline} ${strings.orderFallback}`;
     else if (result.reason === "rate_limited") status.textContent = strings.rateLimited;
     else status.textContent = `${strings.sendFailed} ${strings.orderFallback}`;

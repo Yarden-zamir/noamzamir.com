@@ -115,6 +115,14 @@ export function derivePhoneHref(phoneDisplay?: string, phoneHref?: string): stri
   return explicit;
 }
 
+/**
+ * The "+" shown before a displayed phone number that starts with Israel's country code but omits the plus
+ * (`972-50-...` reads as `+972-50-...`). Display only: the stored `phoneDisplay` and the derived links stay as they are.
+ */
+export function phoneDisplayPlus(phoneDisplay?: string): string {
+  return /^\(?972/.test((phoneDisplay ?? "").trim()) ? "+" : "";
+}
+
 /** Derives a `mailto:` link from `email` whenever `emailHref` is missing or points to a different address. */
 export function deriveEmailHref(email?: string, emailHref?: string): string {
   const addr = (email ?? "").trim();
@@ -213,7 +221,7 @@ const strings = {
     currentPrice: "Current price",
     addToCart: "Add To Cart",
     added: "Added ✓",
-    shopCategory: "shop",
+    shopCategory: "Shop",
     wood: "Wood",
     height: "Height",
     width: "Width",

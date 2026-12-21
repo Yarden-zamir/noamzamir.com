@@ -53,6 +53,12 @@ export function initContactForm(): void {
     fallbackBox.hidden = false;
   };
 
+  // Typing into a flagged field clears its flag (and its error border).
+  form.addEventListener("input", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.getAttribute("aria-invalid") === "true") target.setAttribute("aria-invalid", "false");
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     fallbackBox.hidden = true;

@@ -8,6 +8,10 @@
 // - Public HTML without a query string: the cached copy answers at once while the network refreshes it. Only a plain
 //   200 from this origin is kept, so redirects (/he/*) and HTTP 4xx/5xx error responses are never stored (and 404/410
 //   responses evict stale entries). Owner edits do not depend on it: kitshn-cms revalidates cms/manifest on every load.
+// - A page the network does not have (a 404 that is not HTML) answers with this build's /404.html, which mounts the
+//   galleries and products added since the build. kitshn serves that fallback itself only to a real navigation
+//   (`Sec-Fetch-Mode: navigate`), and a worker's `fetch(request)` goes out as `same-origin`. The missed path is never
+//   stored, so it cannot shadow the real page of a later deploy.
 // - Each build's page cache is keyed deterministically by Git commit SHA + live CMS manifest revision. A new build's
 //   worker takes over at once and deletes older page caches.
 import { execFileSync } from "node:child_process";
@@ -16,7 +20,7 @@ import { cmsBuildMeta, site } from "../lib/data";
 
 export const prerender = true;
 
-/** Top-level Hebrew pages and the bundled logo, warmed in the background after the first visit. */
+/** Top-level Hebrew pages, the not-found page and the bundled logo, warmed in the background after the first visit. */
 const logoSrc = site.brand.logo?.src;
 const PRECACHE = [
   "/",
@@ -27,6 +31,7 @@ const PRECACHE = [
   "/my-home/",
   "/shop/",
   "/faq/",
+  "/404.html",
   ...(logoSrc && logoSrc.startsWith("/images/") ? [logoSrc] : []),
 ];
 
@@ -88,13 +93,43 @@ function worker(version: string, precache: readonly string[]): void {
     return response;
   }
 
+  const NOT_FOUND = "/404.html";
+  const isHtmlResponse = (response: Response) => /^text\/html\b/i.test(response.headers.get("content-type") ?? "");
+
+  /** This build's /404.html, served with status 404, or `miss` itself when the fallback is unavailable. */
+  async function notFound(miss: Response, cache: Cache, event: FetchEvent): Promise<Response> {
+    const key = pageKey(new URL(NOT_FOUND, sw.location.origin));
+    let fallback = await cache.match(key);
+    if (!fallback) {
+      try {
+        const response = await fetch(key.url, { credentials: "same-origin" });
+        if (!storable(response) || !isHtmlResponse(response)) return miss;
+        event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+        fallback = response;
+      } catch {
+        return miss;
+      }
+    }
+    const headers = new Headers({ "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    return new Response(fallback.body, { status: 404, statusText: "Not Found", headers });
+  }
+
   async function page(request: Request, url: URL, event: FetchEvent): Promise<Response> {
     const cache = await caches.open(PAGES);
     const key = pageKey(url);
     const cached = await cache.match(key);
     const refresh = fetch(request).then((response) => {
-      if (storable(response)) event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
-      else if (response.status === 404 || response.status === 410) event.waitUntil(cache.delete(key).catch(() => false));
+      if (storable(response)) {
+        event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+        return response;
+      }
+      if (response.status === 404 || response.status === 410) {
+        event.waitUntil(cache.delete(key).catch(() => false));
+        // The missed path itself is never stored: only /404.html is, under its own key.
+        if (response.status === 404 && !isHtmlResponse(response) && url.pathname !== NOT_FOUND) {
+          return notFound(response, cache, event);
+        }
+      }
       return response;
     });
     if (cached) {

@@ -226,6 +226,13 @@
     border-color: var(--color-teal);
     box-shadow: 0 0 0 3px rgb(2 195 154 / 0.35);
   }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-orange);
+    box-shadow: 0 0 0 1px var(--color-orange);
+  }
+  .field[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px rgb(227 100 20 / 0.35);
+  }
 }
 
 @layer components {
